@@ -494,6 +494,8 @@ function releaseResources(patientId) {
   hospitalResources.beds = Math.min(hospitalResources.maxBeds, hospitalResources.beds + needs.beds);
   hospitalResources.equipment =
     Math.min(hospitalResources.maxEquipment, hospitalResources.equipment + needs.equipment);
+  hospitalResources.medicine =
+    Math.min(8, hospitalResources.medicine + needs.medicine);
   updateResourceUI();
 }
 
@@ -624,6 +626,7 @@ document.getElementById("level-two-start").addEventListener("click", () => {
   objectiveFailures = 0;
   rewardedPatients.clear();
   treatedPatients = 0;
+  score = 0;
   timeRemaining = 90;
   timerRunning = true;
   timerStartedAt = performance.now();
@@ -649,6 +652,9 @@ document.getElementById("level-two-start").addEventListener("click", () => {
     label.hidden = false;
   });
   document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.remove("tutorial-hidden");
+  document.getElementById("score-value").textContent = "0";
+  document.getElementById("header-score").textContent = "0";
+  document.getElementById("hud-score").textContent = "0";
   updateAssignmentUI();
   updateLiveHud();
 });
@@ -1148,6 +1154,7 @@ document.getElementById("tutorial-next").addEventListener("click", () => {
   if (tutorialComplete) {
     rewardedPatients.clear();
     treatedPatients = 0;
+    score = 0;
     requiredPatients.forEach((patientId) => {
       assignments[patientId] = null;
     });
@@ -1161,6 +1168,9 @@ document.getElementById("tutorial-next").addEventListener("click", () => {
     document.getElementById("tutorial-text").textContent =
       "Level 1 challenge started! Treat patients before time runs out.";
     document.getElementById("tutorial-next").hidden = true;
+    document.getElementById("score-value").textContent = "0";
+    document.getElementById("header-score").textContent = "0";
+    document.getElementById("hud-score").textContent = "0";
     updateAssignmentUI();
     updateLiveHud();
     return;
