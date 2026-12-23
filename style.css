@@ -63,6 +63,27 @@ h1 {
   font-weight: 700;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mute-toggle {
+  border: 1px solid #b8cbd7;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #285d78;
+  padding: 8px 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mute-toggle[aria-pressed="true"] {
+  background: #edf1f4;
+  color: #60758a;
+}
+
 .live-hud {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

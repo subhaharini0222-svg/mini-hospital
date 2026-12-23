@@ -369,6 +369,96 @@ const hospitalResources = {
   medicine: 8
 };
 
+let audioContext = null;
+let ambientNodes = [];
+let isMuted = false;
+
+function ensureAudio() {
+  if (!audioContext) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioContext = new AudioContextClass();
+  }
+  if (audioContext.state === "suspended") audioContext.resume();
+  return audioContext;
+}
+
+function playTone(frequencies, duration = 0.12, volume = 0.06, delay = 0) {
+  if (isMuted) return;
+  const audio = ensureAudio();
+  if (!audio) return;
+
+  frequencies.forEach((frequency, index) => {
+    const start = audio.currentTime + delay + index * 0.04;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.02);
+  });
+}
+
+function playClickSound() {
+  playTone([520], 0.07, 0.035);
+}
+
+function playTreatmentCompleteSound() {
+  playTone([660, 880], 0.18, 0.055);
+}
+
+function playLevelCompleteSound() {
+  playTone([523, 659, 784, 1047], 0.28, 0.055);
+}
+
+function startAmbientMusic() {
+  if (isMuted || ambientNodes.length) return;
+  const audio = ensureAudio();
+  if (!audio) return;
+
+  const master = audio.createGain();
+  master.gain.value = 0.018;
+  master.connect(audio.destination);
+
+  [130.81, 196].forEach((frequency, index) => {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = index === 0 ? "sine" : "triangle";
+    oscillator.frequency.value = frequency;
+    gain.gain.value = index === 0 ? 0.55 : 0.22;
+    oscillator.connect(gain);
+    gain.connect(master);
+    oscillator.start();
+    ambientNodes.push(oscillator, gain);
+  });
+  ambientNodes.push(master);
+}
+
+function stopAmbientMusic() {
+  ambientNodes.forEach((node) => {
+    if (typeof node.stop === "function") {
+      try { node.stop(); } catch (_) {}
+    }
+    if (typeof node.disconnect === "function") node.disconnect();
+  });
+  ambientNodes = [];
+}
+
+document.getElementById("mute-toggle").addEventListener("click", (event) => {
+  ensureAudio();
+  isMuted = !isMuted;
+  event.currentTarget.setAttribute("aria-pressed", String(isMuted));
+  event.currentTarget.textContent = isMuted ? "Sound muted" : "Sound on";
+  if (isMuted) stopAmbientMusic();
+  else startAmbientMusic();
+  playClickSound();
+});
+
 function resourceNeeds(patientId) {
   if (patientId === "high" || patientId === "high-2") {
     return { beds: 1, equipment: 1, medicine: 2 };
@@ -425,6 +515,7 @@ function showLevelResult(outcome, reason) {
   levelState = outcome === "win" ? "won" : "lost";
   timerRunning = false;
   Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+  if (outcome === "win") playLevelCompleteSound();
   document.getElementById("level-result").hidden = false;
   document.getElementById("level-result-title").textContent =
     outcome === "win" ? `Level ${currentLevel} Complete!` : `Level ${currentLevel} Failed`;
@@ -445,6 +536,7 @@ function checkLevelWin() {
 }
 
 document.getElementById("level-restart").addEventListener("click", () => {
+  playClickSound();
   window.location.reload();
 });
 
@@ -535,6 +627,7 @@ function updateFacilitySwitchUI() {
 
 document.querySelectorAll("[data-switch]").forEach((button) => {
   button.addEventListener("click", () => {
+    playClickSound();
     const switchId = button.dataset.switch;
     facilitySwitches[switchId] = !facilitySwitches[switchId];
     updateFacilitySwitchUI();
@@ -973,6 +1066,8 @@ function updateTutorialUI() {
 }
 
 document.getElementById("tutorial-next").addEventListener("click", () => {
+  playClickSound();
+  startAmbientMusic();
   if (tutorialComplete) {
     rewardedPatients.clear();
     treatedPatients = 0;
@@ -1153,6 +1248,7 @@ function selectPatient(patientId) {
 
 document.querySelectorAll(".assignments select").forEach((select) => {
   select.addEventListener("change", () => {
+    playClickSound();
     const patientId = select.dataset.patient;
     const staffId = select.value || null;
     const assignedTo = staffId ? assignedPatient(staffId) : null;
@@ -1297,6 +1393,7 @@ function gameLoop(currentTime) {
         releaseResources(patientId);
         delete treatments[patientId];
         assignments[patientId] = null;
+        playTreatmentCompleteSound();
         const feedback = document.getElementById("assignment-feedback");
         const bonusText = bonus ? ` (+${bonus} urgency bonus)` : "";
         feedback.textContent = `Treatment complete: +${pointsEarned} points${bonusText}. ${staffName} is available.`;
