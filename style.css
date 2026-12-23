@@ -335,6 +335,35 @@ canvas {
   font-size: 0.88rem;
 }
 
+.resource-panel {
+  display: grid;
+  gap: 5px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f4;
+}
+
+.resource-panel h3 {
+  margin: 0 0 3px;
+  font-size: 0.95rem;
+}
+
+.resource-panel p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0;
+  color: #60758a;
+  font-size: 0.78rem;
+}
+
+.resource-panel .resource-warning {
+  display: block;
+  margin-top: 5px;
+  color: #8a5d20;
+  line-height: 1.35;
+}
+
 .staff-roster {
   display: grid;
   gap: 6px;

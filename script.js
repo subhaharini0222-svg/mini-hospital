@@ -361,6 +361,65 @@ const facilitySwitches = {
   treatment: true
 };
 
+const hospitalResources = {
+  beds: 3,
+  maxBeds: 3,
+  equipment: 2,
+  maxEquipment: 2,
+  medicine: 8
+};
+
+function resourceNeeds(patientId) {
+  if (patientId === "high" || patientId === "high-2") {
+    return { beds: 1, equipment: 1, medicine: 2 };
+  }
+  if (patientId === "medium-a" || patientId === "medium-b") {
+    return { beds: 1, equipment: 1, medicine: 1 };
+  }
+  return { beds: 1, equipment: 0, medicine: 1 };
+}
+
+function resourcesAvailable(patientId) {
+  const needs = resourceNeeds(patientId);
+  return hospitalResources.beds >= needs.beds &&
+    hospitalResources.equipment >= needs.equipment &&
+    hospitalResources.medicine >= needs.medicine;
+}
+
+function reserveResources(patientId) {
+  if (!resourcesAvailable(patientId)) return false;
+  const needs = resourceNeeds(patientId);
+  hospitalResources.beds -= needs.beds;
+  hospitalResources.equipment -= needs.equipment;
+  hospitalResources.medicine -= needs.medicine;
+  updateResourceUI();
+  return true;
+}
+
+function releaseResources(patientId) {
+  const needs = resourceNeeds(patientId);
+  hospitalResources.beds = Math.min(hospitalResources.maxBeds, hospitalResources.beds + needs.beds);
+  hospitalResources.equipment =
+    Math.min(hospitalResources.maxEquipment, hospitalResources.equipment + needs.equipment);
+  updateResourceUI();
+}
+
+function updateResourceUI() {
+  if (!document.getElementById("resource-beds")) return;
+  document.getElementById("resource-beds").textContent =
+    `${hospitalResources.beds} / ${hospitalResources.maxBeds}`;
+  document.getElementById("resource-equipment").textContent =
+    `${hospitalResources.equipment} / ${hospitalResources.maxEquipment}`;
+  document.getElementById("resource-medicine").textContent = hospitalResources.medicine;
+}
+
+function resetHospitalResources() {
+  hospitalResources.beds = hospitalResources.maxBeds;
+  hospitalResources.equipment = hospitalResources.maxEquipment;
+  hospitalResources.medicine = 8;
+  updateResourceUI();
+}
+
 function showLevelResult(outcome, reason) {
   if (levelState === "won" || levelState === "lost") return;
   levelState = outcome === "win" ? "won" : "lost";
@@ -403,6 +462,7 @@ document.getElementById("level-two-start").addEventListener("click", () => {
     assignments[patientId] = null;
   });
   Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+  resetHospitalResources();
   treatmentDurations.high = 5;
   treatmentDurations["high-2"] = 6;
   treatmentDurations["medium-a"] = 5;
@@ -852,6 +912,7 @@ document.getElementById("tutorial-next").addEventListener("click", () => {
     });
     objectiveFailures = 0;
     levelState = "playing";
+    resetHospitalResources();
     timerRunning = true;
     timerStartedAt = performance.now();
     timeRemaining = 120;
@@ -898,16 +959,27 @@ function reconcilePatientTreatment(patientId) {
   const treatment = treatments[patientId];
 
   if (!staffId || !hasCorrectStaff(patientId)) {
+    if (treatment) {
+      releaseResources(patientId);
+      delete treatments[patientId];
+    }
     delete treatments[patientId];
     return;
   }
 
-  if (!treatment || treatment.staffId !== staffId) {
+  if (treatment && treatment.staffId !== staffId) {
+    releaseResources(patientId);
+    delete treatments[patientId];
+  }
+
+  if (!treatments[patientId] && reserveResources(patientId)) {
     treatments[patientId] = {
       staffId,
       progress: 0,
       duration: treatmentDurations[patientId]
     };
+  } else if (!treatments[patientId]) {
+    assignments[patientId] = null;
   }
 }
 
@@ -940,11 +1012,15 @@ function updateAssignmentUI() {
   document.querySelectorAll(".assignments select").forEach((select) => {
     const patientId = select.dataset.patient;
     const alreadyRewarded = rewardedPatients.has(patientId);
+    const activeTreatment = Boolean(treatments[patientId]);
+    const canReserveResources = activeTreatment || resourcesAvailable(patientId);
     const tutorialAllowed =
       tutorialStep === 1 ? patientId === "high" :
       tutorialStep === 2 ? ["medium-a", "low"].includes(patientId) :
       false;
-    select.disabled = alreadyRewarded || (!tutorialComplete && !tutorialAllowed);
+    select.disabled = alreadyRewarded ||
+      (!tutorialComplete && !tutorialAllowed) ||
+      (!canReserveResources && !activeTreatment);
     select.closest("label").classList.toggle("selected-patient", patientId === selectedPatient);
     const currentStaffId = assignments[patientId];
     select.replaceChildren();
@@ -959,12 +1035,15 @@ function updateAssignmentUI() {
       const option = document.createElement("option");
       option.value = member.id;
       option.textContent = `${member.name} (${member.role})`;
-      option.disabled = Boolean(assignedTo && assignedTo !== patientId);
+      option.disabled =
+        Boolean(assignedTo && assignedTo !== patientId) ||
+        (!activeTreatment && !resourcesAvailable(patientId));
       select.appendChild(option);
     });
 
     select.value = currentStaffId || "";
   });
+  updateResourceUI();
 
   const assignedIds = new Set(Object.values(assignments).filter(Boolean));
   const availableDoctors = staff.filter(
@@ -1011,6 +1090,13 @@ document.querySelectorAll(".assignments select").forEach((select) => {
 
     if (assignedTo && assignedTo !== patientId) {
       select.value = assignments[patientId] || "";
+      return;
+    }
+
+    if (staffId && !treatments[patientId] && !resourcesAvailable(patientId)) {
+      select.value = assignments[patientId] || "";
+      document.getElementById("assignment-feedback").textContent =
+        `Cannot assign ${patientLabels[patientId]}: required beds, equipment, or medicine are unavailable.`;
       return;
     }
 
@@ -1072,6 +1158,7 @@ canvas.addEventListener("click", (event) => {
 Object.keys(assignments).forEach(reconcilePatientTreatment);
 updateTutorialUI();
 updateLiveHud();
+updateResourceUI();
 
 let previousTime = 0;
 
@@ -1120,6 +1207,7 @@ function gameLoop(currentTime) {
       treatment.progress += (deltaTime * treatmentMultiplier * pharmacyMultiplier) / treatment.duration;
       if (treatment.progress >= 1) {
         if (rewardedPatients.has(patientId)) {
+          releaseResources(patientId);
           delete treatments[patientId];
           assignments[patientId] = null;
           return;
@@ -1132,6 +1220,7 @@ function gameLoop(currentTime) {
         const bonus = urgencyBonuses[urgency];
         const pointsEarned = baseTreatmentPoints + bonus;
         score += pointsEarned;
+        releaseResources(patientId);
         delete treatments[patientId];
         assignments[patientId] = null;
         const feedback = document.getElementById("assignment-feedback");
