@@ -124,6 +124,16 @@ function drawWaitingPatient(x, y, patient) {
   context.save();
   context.translate(x, y);
 
+  if (patient.selected) {
+    context.strokeStyle = "#377fa4";
+    context.lineWidth = 4;
+    context.setLineDash([7, 5]);
+    context.beginPath();
+    context.ellipse(0, -7, 39, 55, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  }
+
   const urgencyColors = {
     High: "#dc3545",
     Medium: "#f0a500",
@@ -291,6 +301,14 @@ const assignments = {
   "medium-b": null,
   low: null
 };
+let selectedPatient = null;
+
+const waitingPatientPositions = {
+  high: { x: 363, y: 113 },
+  "medium-a": { x: 428, y: 113 },
+  "medium-b": { x: 493, y: 113 },
+  low: { x: 558, y: 113 }
+};
 
 function drawHospitalLayout() {
   context.clearRect(0, 0, canvas.width, canvas.height);
@@ -356,7 +374,8 @@ function drawHospitalLayout() {
     style: "bun",
     accessory: "scarf",
     urgency: "High",
-    assigned: assignments.high ? staffById[assignments.high].shortName : null
+    assigned: assignments.high ? staffById[assignments.high].shortName : null,
+    selected: selectedPatient === "high"
   });
   drawWaitingPatient(428, 113, {
     skin: "#9b684d",
@@ -367,7 +386,8 @@ function drawHospitalLayout() {
     glasses: true,
     accessory: "bag",
     urgency: "Medium",
-    assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null
+    assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null,
+    selected: selectedPatient === "medium-a"
   });
   drawWaitingPatient(493, 113, {
     skin: "#d69a72",
@@ -377,7 +397,8 @@ function drawHospitalLayout() {
     style: "cap",
     accessory: "cane",
     urgency: "Medium",
-    assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null
+    assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null,
+    selected: selectedPatient === "medium-b"
   });
   drawWaitingPatient(558, 113, {
     skin: "#754b3d",
@@ -386,7 +407,8 @@ function drawHospitalLayout() {
     pants: "#775d91",
     style: "short",
     urgency: "Low",
-    assigned: assignments.low ? staffById[assignments.low].shortName : null
+    assigned: assignments.low ? staffById[assignments.low].shortName : null,
+    selected: selectedPatient === "low"
   });
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
@@ -546,6 +568,7 @@ function assignedPatient(staffId) {
 function updateAssignmentUI() {
   document.querySelectorAll(".assignments select").forEach((select) => {
     const patientId = select.dataset.patient;
+    select.closest("label").classList.toggle("selected-patient", patientId === selectedPatient);
     const currentStaffId = assignments[patientId];
     select.replaceChildren();
 
@@ -585,6 +608,20 @@ function updateAssignmentUI() {
       </div>
     `;
   }).join("");
+
+  if (selectedPatient) {
+    document.getElementById("selection-status").textContent =
+      `${patientLabels[selectedPatient]} patient selected. Choose an available staff member below.`;
+  } else {
+    document.getElementById("selection-status").textContent =
+      "Select a patient in the waiting area.";
+  }
+}
+
+function selectPatient(patientId) {
+  selectedPatient = patientId;
+  updateAssignmentUI();
+  document.querySelector(`[data-patient="${patientId}"]`)?.focus();
 }
 
 document.querySelectorAll(".assignments select").forEach((select) => {
@@ -600,7 +637,30 @@ document.querySelectorAll(".assignments select").forEach((select) => {
 
     assignments[patientId] = staffId;
     updateAssignmentUI();
+    const patientName = patientLabels[patientId];
+    const feedback = document.getElementById("assignment-feedback");
+    if (staffId) {
+      feedback.textContent = `${staffById[staffId].name} assigned to ${patientName} patient.`;
+    } else {
+      feedback.textContent = `${patientName} patient is now unassigned.`;
+    }
   });
+});
+
+canvas.addEventListener("click", (event) => {
+  const bounds = canvas.getBoundingClientRect();
+  const canvasX = (event.clientX - bounds.left) * (canvas.width / bounds.width);
+  const canvasY = (event.clientY - bounds.top) * (canvas.height / bounds.height);
+
+  const selected = Object.entries(waitingPatientPositions).find(([, position]) => (
+    Math.abs(canvasX - position.x) <= 38 &&
+    canvasY >= position.y - 65 &&
+    canvasY <= position.y + 38
+  ));
+
+  if (selected) {
+    selectPatient(selected[0]);
+  }
 });
 
 updateAssignmentUI();

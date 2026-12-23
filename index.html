@@ -47,6 +47,7 @@
         </div>
         <div class="assignments" aria-label="Patient staff assignments">
           <h3>Assign Staff</h3>
+          <p id="selection-status" class="selection-status" role="status">Select a patient in the waiting area.</p>
           <label>High urgency
             <select id="assign-high" data-patient="high"></select>
           </label>
@@ -59,6 +60,7 @@
           <label>Low urgency
             <select id="assign-low" data-patient="low"></select>
           </label>
+          <p id="assignment-feedback" class="assignment-feedback" role="status" aria-live="polite">Choose a staff member to assign.</p>
         </div>
         <div class="urgency-key" aria-label="Patient urgency color key">
           <h3>Urgency</h3>

@@ -225,6 +225,39 @@ canvas {
   font: inherit;
 }
 
+.selection-status,
+.assignment-feedback {
+  margin: 0;
+  border-radius: 7px;
+  padding: 7px 8px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.selection-status {
+  background: #eef4f8;
+  color: #60758a;
+  font-weight: 700;
+}
+
+.assignments label {
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.assignments label.selected-patient {
+  border-color: #377fa4;
+  background: #edf7fb;
+}
+
+.assignment-feedback {
+  min-height: 30px;
+  background: #edf7ef;
+  color: #397449;
+  font-weight: 700;
+}
+
 @media (max-width: 800px) {
   .game-shell {
     grid-template-columns: 1fr;
