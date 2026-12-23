@@ -342,6 +342,34 @@ let timerRunning = false;
 let timerStartedAt = performance.now();
 let tutorialStep = 0;
 let tutorialComplete = false;
+let levelState = "tutorial";
+let objectiveFailures = 0;
+const requiredPatients = ["high", "medium-a", "low"];
+const objectiveFailureLimit = 3;
+
+function showLevelResult(outcome, reason) {
+  if (levelState === "won" || levelState === "lost") return;
+  levelState = outcome === "win" ? "won" : "lost";
+  timerRunning = false;
+  Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+  document.getElementById("level-result").hidden = false;
+  document.getElementById("level-result-title").textContent =
+    outcome === "win" ? "Level 1 Complete!" : "Level 1 Failed";
+  document.getElementById("level-result-kicker").textContent =
+    outcome === "win" ? "You win" : "You lose";
+  document.getElementById("level-result-text").textContent = reason;
+}
+
+function checkLevelWin() {
+  if (levelState === "playing" &&
+      requiredPatients.every((patientId) => rewardedPatients.has(patientId))) {
+    showLevelResult("win", `All required patients were treated. Final score: ${score}.`);
+  }
+}
+
+document.getElementById("level-restart").addEventListener("click", () => {
+  window.location.reload();
+});
 
 function formatTime(seconds) {
   const wholeSeconds = Math.max(0, Math.ceil(seconds));
@@ -659,6 +687,13 @@ function updateTutorialUI() {
 
 document.getElementById("tutorial-next").addEventListener("click", () => {
   if (tutorialComplete) {
+    rewardedPatients.clear();
+    treatedPatients = 0;
+    requiredPatients.forEach((patientId) => {
+      assignments[patientId] = null;
+    });
+    objectiveFailures = 0;
+    levelState = "playing";
     timerRunning = true;
     timerStartedAt = performance.now();
     timeRemaining = 120;
@@ -666,6 +701,7 @@ document.getElementById("tutorial-next").addEventListener("click", () => {
     document.getElementById("tutorial-text").textContent =
       "Level 1 challenge started! Treat patients before time runs out.";
     document.getElementById("tutorial-next").hidden = true;
+    updateAssignmentUI();
     updateLiveHud();
     return;
   }
@@ -837,6 +873,12 @@ document.querySelectorAll(".assignments select").forEach((select) => {
       feedback.textContent = `Treatment started: ${staffById[staffId].name} is treating ${patientName} patient.`;
     } else {
       const role = requiredRole(patientId);
+      if (levelState === "playing") {
+        objectiveFailures += 1;
+        if (objectiveFailures >= objectiveFailureLimit) {
+          showLevelResult("lose", "The hospital exceeded the treatment objective failure limit.");
+        }
+      }
       feedback.textContent = `${staffById[staffId].name} assigned, but ${role} staff is required; treatment not started.`;
     }
   });
@@ -874,8 +916,9 @@ function gameLoop(currentTime) {
       timeRemaining = 0;
       timerRunning = false;
       Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
-      document.getElementById("assignment-feedback").textContent =
-        "Time is up! Final score: " + score;
+      if (levelState === "playing") {
+        showLevelResult("lose", `Time expired before all required patients were treated. Final score: ${score}.`);
+      }
     }
   }
   updateLiveHud();
@@ -932,6 +975,7 @@ function gameLoop(currentTime) {
           tutorialStep = 3;
           updateTutorialUI();
         }
+        checkLevelWin();
         updateAssignmentUI();
         updateLiveHud();
       }
