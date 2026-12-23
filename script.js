@@ -124,6 +124,26 @@ function drawWaitingPatient(x, y, patient) {
   context.save();
   context.translate(x, y);
 
+  const urgencyColors = {
+    High: "#dc3545",
+    Medium: "#f0a500",
+    Low: "#39a96b"
+  };
+  const urgencyColor = urgencyColors[patient.urgency];
+
+  if (patient.urgency === "High") {
+    context.strokeStyle = "#dc3545";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.ellipse(0, -7, 30, 46, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.strokeStyle = "rgba(220,53,69,0.45)";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.ellipse(0, -7, 35, 51, 0, 0, Math.PI * 2);
+    context.stroke();
+  }
+
   context.fillStyle = "rgba(49,86,106,0.16)";
   context.beginPath();
   context.ellipse(0, 25, 21, 6, 0, 0, Math.PI * 2);
@@ -226,6 +246,19 @@ function drawWaitingPatient(x, y, patient) {
     context.stroke();
   }
 
+  context.fillStyle = urgencyColor;
+  roundedRect(-35, -67, 70, 18, 9, urgencyColor);
+  context.fillStyle = "#ffffff";
+  context.font = "700 8px Segoe UI, Arial";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(
+    patient.urgency === "High" ? "!!! HIGH URGENCY" : `${patient.urgency.toUpperCase()} URGENCY`,
+    0,
+    -58
+  );
+  context.textBaseline = "alphabetic";
+
   context.restore();
 }
 
@@ -274,7 +307,7 @@ function drawHospitalLayout() {
   context.fillRect(790, 325, 48, 10);
 
   roomLabel("RECEPTION", 159, 61, "#765a38");
-  roomLabel("WAITING AREA", 480, 61, "#3e7568");
+  roomLabel("WAITING AREA", 480, 38, "#3e7568");
   roomLabel("PHARMACY", 801, 61, "#73527d");
   roomLabel("TREATMENT 1", 159, 366, "#4e7190");
   roomLabel("TREATMENT 2", 480, 366, "#95606a");
@@ -300,7 +333,8 @@ function drawHospitalLayout() {
     shirt: "#55a7c4",
     pants: "#476b87",
     style: "bun",
-    accessory: "scarf"
+    accessory: "scarf",
+    urgency: "High"
   });
   drawWaitingPatient(428, 113, {
     skin: "#9b684d",
@@ -309,7 +343,8 @@ function drawHospitalLayout() {
     pants: "#657b70",
     style: "curly",
     glasses: true,
-    accessory: "bag"
+    accessory: "bag",
+    urgency: "Medium"
   });
   drawWaitingPatient(493, 113, {
     skin: "#d69a72",
@@ -317,14 +352,16 @@ function drawHospitalLayout() {
     shirt: "#79bd73",
     pants: "#5a7087",
     style: "cap",
-    accessory: "cane"
+    accessory: "cane",
+    urgency: "Medium"
   });
   drawWaitingPatient(558, 113, {
     skin: "#754b3d",
     hair: "#241714",
     shirt: "#c87bb2",
     pants: "#775d91",
-    style: "short"
+    style: "short",
+    urgency: "Low"
   });
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
