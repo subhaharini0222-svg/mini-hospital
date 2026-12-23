@@ -309,18 +309,18 @@ const staff = [
 
 const staffById = Object.fromEntries(staff.map((member) => [member.id, member]));
 const assignments = {
-  high: "dr-morgan",
-  "medium-a": "nurse-avery",
+  high: null,
+  "medium-a": null,
   "medium-b": null,
   low: null
 };
 let selectedPatient = null;
 const treatments = {};
 const treatmentDurations = {
-  high: 10,
-  "medium-a": 8,
-  "medium-b": 8,
-  low: 6
+  high: 3,
+  "medium-a": 3,
+  "medium-b": 3,
+  low: 3
 };
 const patientUrgencies = {
   high: "High",
@@ -338,8 +338,10 @@ let score = 0;
 const rewardedPatients = new Set();
 let treatedPatients = 0;
 let timeRemaining = 120;
-let timerRunning = true;
-const timerStartedAt = performance.now();
+let timerRunning = false;
+let timerStartedAt = performance.now();
+let tutorialStep = 0;
+let tutorialComplete = false;
 
 function formatTime(seconds) {
   const wholeSeconds = Math.max(0, Math.ceil(seconds));
@@ -364,7 +366,6 @@ function updateLiveHud() {
 const waitingPatientPositions = {
   high: { x: 363, y: 113 },
   "medium-a": { x: 428, y: 113 },
-  "medium-b": { x: 493, y: 113 },
   low: { x: 558, y: 113 }
 };
 
@@ -448,18 +449,6 @@ function drawHospitalLayout() {
     assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null,
     selected: selectedPatient === "medium-a",
     treatment: treatments["medium-a"]
-  });
-  drawWaitingPatient(493, 113, {
-    skin: "#d69a72",
-    hair: "#263f50",
-    shirt: "#79bd73",
-    pants: "#5a7087",
-    style: "cap",
-    accessory: "cane",
-    urgency: "Medium",
-    assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null,
-    selected: selectedPatient === "medium-b",
-    treatment: treatments["medium-b"]
   });
   drawWaitingPatient(558, 113, {
     skin: "#754b3d",
@@ -623,6 +612,70 @@ const patientLabels = {
   low: "Low"
 };
 
+const tutorialSteps = [
+  {
+    title: "Welcome to Mini Hospital",
+    text: "Urgency labels help you decide who needs care first. Red is High, amber is Medium, and green is Low.",
+    progress: "Step 1 of 4"
+  },
+  {
+    title: "Assign the right staff",
+    text: "Select the High patient, then assign a Doctor. High urgency patients require Doctors.",
+    progress: "Step 2 of 4"
+  },
+  {
+    title: "Practice the remaining roles",
+    text: "Assign the Medium patient to either a Doctor or Nurse, and the Low patient to a Nurse.",
+    progress: "Step 3 of 4"
+  },
+  {
+    title: "Tutorial complete",
+    text: "Treatments finish automatically. When all three tutorial patients are treated, start the 120-second challenge.",
+    progress: "Step 4 of 4"
+  }
+];
+
+function updateTutorialUI() {
+  const step = tutorialComplete ? 3 : tutorialStep;
+  const content = tutorialSteps[step];
+  document.getElementById("tutorial-title").textContent = content.title;
+  document.getElementById("tutorial-text").textContent = content.text;
+  document.getElementById("tutorial-progress").textContent = content.progress;
+  const nextButton = document.getElementById("tutorial-next");
+
+  if (tutorialComplete) {
+    nextButton.hidden = false;
+    nextButton.textContent = "Start 120-second challenge";
+  } else if (tutorialStep === 0) {
+    nextButton.hidden = false;
+    nextButton.textContent = "Learn staff assignment";
+  } else {
+    nextButton.hidden = true;
+  }
+
+  document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.add("tutorial-hidden");
+  updateAssignmentUI();
+}
+
+document.getElementById("tutorial-next").addEventListener("click", () => {
+  if (tutorialComplete) {
+    timerRunning = true;
+    timerStartedAt = performance.now();
+    timeRemaining = 120;
+    document.getElementById("tutorial-panel").classList.add("tutorial-complete");
+    document.getElementById("tutorial-text").textContent =
+      "Level 1 challenge started! Treat patients before time runs out.";
+    document.getElementById("tutorial-next").hidden = true;
+    updateLiveHud();
+    return;
+  }
+
+  if (tutorialStep === 0) {
+    tutorialStep = 1;
+    updateTutorialUI();
+  }
+});
+
 function assignedPatient(staffId) {
   return Object.keys(assignments).find((patientId) => assignments[patientId] === staffId) || null;
 }
@@ -693,7 +746,11 @@ function updateAssignmentUI() {
   document.querySelectorAll(".assignments select").forEach((select) => {
     const patientId = select.dataset.patient;
     const alreadyRewarded = rewardedPatients.has(patientId);
-    select.disabled = alreadyRewarded;
+    const tutorialAllowed =
+      tutorialStep === 1 ? patientId === "high" :
+      tutorialStep === 2 ? ["medium-a", "low"].includes(patientId) :
+      false;
+    select.disabled = alreadyRewarded || (!tutorialComplete && !tutorialAllowed);
     select.closest("label").classList.toggle("selected-patient", patientId === selectedPatient);
     const currentStaffId = assignments[patientId];
     select.replaceChildren();
@@ -766,6 +823,12 @@ document.querySelectorAll(".assignments select").forEach((select) => {
     assignments[patientId] = staffId;
     reconcilePatientTreatment(patientId);
     updateAssignmentUI();
+    if (!tutorialComplete && staffId && treatments[patientId]) {
+      if (tutorialStep === 1 && patientId === "high") {
+        tutorialStep = 2;
+        updateTutorialUI();
+      }
+    }
     const patientName = patientLabels[patientId];
     const feedback = document.getElementById("assignment-feedback");
     if (!staffId) {
@@ -796,7 +859,7 @@ canvas.addEventListener("click", (event) => {
 });
 
 Object.keys(assignments).forEach(reconcilePatientTreatment);
-updateAssignmentUI();
+updateTutorialUI();
 updateLiveHud();
 
 let previousTime = 0;
@@ -835,7 +898,7 @@ function gameLoop(currentTime) {
   doctor.x = Math.max(doctor.radius + 32, Math.min(canvas.width - doctor.radius - 32, doctor.x));
   doctor.y = Math.max(doctor.radius + 32, Math.min(canvas.height - doctor.radius - 32, doctor.y));
 
-  if (deltaTime && timerRunning) {
+  if (deltaTime) {
     Object.keys(treatments).forEach((patientId) => {
       const treatment = treatments[patientId];
       treatment.progress += deltaTime / treatment.duration;
@@ -864,6 +927,11 @@ function gameLoop(currentTime) {
         scoreValue.classList.remove("score-gain");
         void scoreValue.offsetWidth;
         scoreValue.classList.add("score-gain");
+        if (!timerRunning && !tutorialComplete && rewardedPatients.size >= 3) {
+          tutorialComplete = true;
+          tutorialStep = 3;
+          updateTutorialUI();
+        }
         updateAssignmentUI();
         updateLiveHud();
       }

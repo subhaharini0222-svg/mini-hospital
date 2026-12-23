@@ -39,6 +39,18 @@
       </div>
     </section>
 
+    <section id="tutorial-panel" class="tutorial-panel" aria-live="polite">
+      <div>
+        <p class="tutorial-kicker">Level 1 · Guided Tutorial</p>
+        <h2 id="tutorial-title">Welcome to Mini Hospital</h2>
+        <p id="tutorial-text">Urgency labels help you decide who needs care first. Red is High, amber is Medium, and green is Low.</p>
+      </div>
+      <div class="tutorial-actions">
+        <span id="tutorial-progress">Step 1 of 4</span>
+        <button id="tutorial-next" type="button">Start tutorial</button>
+      </div>
+    </section>
+
     <section class="game-shell" aria-label="Mini Hospital game area">
       <div class="canvas-wrap">
         <canvas id="game-canvas" width="960" height="540">
@@ -55,7 +67,7 @@
           </div>
           <div>
             <dt>Patients</dt>
-            <dd>4 waiting</dd>
+            <dd>3 in tutorial</dd>
           </div>
           <div>
             <dt>Staff</dt>
