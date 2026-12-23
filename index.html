@@ -32,13 +32,34 @@
           </div>
           <div>
             <dt>Staff</dt>
-            <dd>Doctor 1</dd>
+            <dd id="staff-summary">2 doctors · 2 nurses</dd>
           </div>
           <div>
             <dt>Day</dt>
             <dd>Not started</dd>
           </div>
         </dl>
+        <div class="staff-availability" aria-label="Available staff">
+          <h3>Available Staff</h3>
+          <p><strong id="available-doctors">2</strong> doctors available</p>
+          <p><strong id="available-nurses">2</strong> nurses available</p>
+          <div id="staff-roster" class="staff-roster"></div>
+        </div>
+        <div class="assignments" aria-label="Patient staff assignments">
+          <h3>Assign Staff</h3>
+          <label>High urgency
+            <select id="assign-high" data-patient="high"></select>
+          </label>
+          <label>Medium A
+            <select id="assign-medium-a" data-patient="medium-a"></select>
+          </label>
+          <label>Medium B
+            <select id="assign-medium-b" data-patient="medium-b"></select>
+          </label>
+          <label>Low urgency
+            <select id="assign-low" data-patient="low"></select>
+          </label>
+        </div>
         <div class="urgency-key" aria-label="Patient urgency color key">
           <h3>Urgency</h3>
           <p><span class="urgency-dot high"></span>High</p>

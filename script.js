@@ -257,6 +257,12 @@ function drawWaitingPatient(x, y, patient) {
     0,
     -58
   );
+
+  context.fillStyle = patient.assigned ? "#31566a" : "#758793";
+  roundedRect(-38, -51, 76, 15, 7, patient.assigned ? "#31566a" : "#758793");
+  context.fillStyle = "#ffffff";
+  context.font = "700 8px Segoe UI, Arial";
+  context.fillText(patient.assigned || "Unassigned", 0, -43);
   context.textBaseline = "alphabetic";
 
   context.restore();
@@ -270,6 +276,21 @@ function desk(x, y) {
   context.fillStyle = "#ffffff";
   context.fillRect(x + 82, y + 24, 36, 7);
 }
+
+const staff = [
+  { id: "dr-morgan", name: "Dr. Morgan", shortName: "Dr. Morgan", role: "Doctor" },
+  { id: "dr-lee", name: "Dr. Lee", shortName: "Dr. Lee", role: "Doctor" },
+  { id: "nurse-avery", name: "Nurse Avery", shortName: "Nurse Avery", role: "Nurse" },
+  { id: "nurse-jules", name: "Nurse Jules", shortName: "Nurse Jules", role: "Nurse" }
+];
+
+const staffById = Object.fromEntries(staff.map((member) => [member.id, member]));
+const assignments = {
+  high: "dr-morgan",
+  "medium-a": "nurse-avery",
+  "medium-b": null,
+  low: null
+};
 
 function drawHospitalLayout() {
   context.clearRect(0, 0, canvas.width, canvas.height);
@@ -334,7 +355,8 @@ function drawHospitalLayout() {
     pants: "#476b87",
     style: "bun",
     accessory: "scarf",
-    urgency: "High"
+    urgency: "High",
+    assigned: assignments.high ? staffById[assignments.high].shortName : null
   });
   drawWaitingPatient(428, 113, {
     skin: "#9b684d",
@@ -344,7 +366,8 @@ function drawHospitalLayout() {
     style: "curly",
     glasses: true,
     accessory: "bag",
-    urgency: "Medium"
+    urgency: "Medium",
+    assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null
   });
   drawWaitingPatient(493, 113, {
     skin: "#d69a72",
@@ -353,7 +376,8 @@ function drawHospitalLayout() {
     pants: "#5a7087",
     style: "cap",
     accessory: "cane",
-    urgency: "Medium"
+    urgency: "Medium",
+    assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null
   });
   drawWaitingPatient(558, 113, {
     skin: "#754b3d",
@@ -361,7 +385,8 @@ function drawHospitalLayout() {
     shirt: "#c87bb2",
     pants: "#775d91",
     style: "short",
-    urgency: "Low"
+    urgency: "Low",
+    assigned: assignments.low ? staffById[assignments.low].shortName : null
   });
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
@@ -506,6 +531,79 @@ window.addEventListener("keyup", (event) => {
 window.addEventListener("blur", () => {
   pressedKeys.clear();
 });
+
+const patientLabels = {
+  high: "High",
+  "medium-a": "Medium A",
+  "medium-b": "Medium B",
+  low: "Low"
+};
+
+function assignedPatient(staffId) {
+  return Object.keys(assignments).find((patientId) => assignments[patientId] === staffId) || null;
+}
+
+function updateAssignmentUI() {
+  document.querySelectorAll(".assignments select").forEach((select) => {
+    const patientId = select.dataset.patient;
+    const currentStaffId = assignments[patientId];
+    select.replaceChildren();
+
+    const unassignedOption = document.createElement("option");
+    unassignedOption.value = "";
+    unassignedOption.textContent = "Unassigned";
+    select.appendChild(unassignedOption);
+
+    staff.forEach((member) => {
+      const assignedTo = assignedPatient(member.id);
+      const option = document.createElement("option");
+      option.value = member.id;
+      option.textContent = `${member.name} (${member.role})`;
+      option.disabled = Boolean(assignedTo && assignedTo !== patientId);
+      select.appendChild(option);
+    });
+
+    select.value = currentStaffId || "";
+  });
+
+  const assignedIds = new Set(Object.values(assignments).filter(Boolean));
+  const availableDoctors = staff.filter(
+    (member) => member.role === "Doctor" && !assignedIds.has(member.id)
+  ).length;
+  const availableNurses = staff.filter(
+    (member) => member.role === "Nurse" && !assignedIds.has(member.id)
+  ).length;
+
+  document.getElementById("available-doctors").textContent = availableDoctors;
+  document.getElementById("available-nurses").textContent = availableNurses;
+  document.getElementById("staff-roster").innerHTML = staff.map((member) => {
+    const patientId = assignedPatient(member.id);
+    return `
+      <div class="staff-member ${patientId ? "assigned" : ""}">
+        <span>${member.name}</span>
+        <span class="staff-state">${patientId ? patientLabels[patientId] : "Available"}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+document.querySelectorAll(".assignments select").forEach((select) => {
+  select.addEventListener("change", () => {
+    const patientId = select.dataset.patient;
+    const staffId = select.value || null;
+    const assignedTo = staffId ? assignedPatient(staffId) : null;
+
+    if (assignedTo && assignedTo !== patientId) {
+      select.value = assignments[patientId] || "";
+      return;
+    }
+
+    assignments[patientId] = staffId;
+    updateAssignmentUI();
+  });
+});
+
+updateAssignmentUI();
 
 let previousTime = 0;
 
