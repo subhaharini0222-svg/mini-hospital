@@ -16,6 +16,29 @@
       <p class="project-status">Score: <strong id="header-score">0</strong></p>
     </header>
 
+    <section class="live-hud" aria-label="Game status">
+      <div class="hud-item">
+        <span>Score</span>
+        <strong id="hud-score">0</strong>
+      </div>
+      <div class="hud-item timer-item">
+        <span>Time</span>
+        <strong id="hud-timer" role="timer" aria-live="off">02:00</strong>
+      </div>
+      <div class="hud-item">
+        <span>Available Staff</span>
+        <strong id="hud-staff">4 / 4</strong>
+      </div>
+      <div class="hud-item">
+        <span>Treated</span>
+        <strong id="hud-treated">0</strong>
+      </div>
+      <div class="hud-item">
+        <span>Level</span>
+        <strong id="hud-level">1</strong>
+      </div>
+    </section>
+
     <section class="game-shell" aria-label="Mini Hospital game area">
       <div class="canvas-wrap">
         <canvas id="game-canvas" width="960" height="540">

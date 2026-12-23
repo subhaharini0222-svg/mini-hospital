@@ -336,6 +336,30 @@ const urgencyBonuses = {
 };
 let score = 0;
 const rewardedPatients = new Set();
+let treatedPatients = 0;
+let timeRemaining = 120;
+let timerRunning = true;
+const timerStartedAt = performance.now();
+
+function formatTime(seconds) {
+  const wholeSeconds = Math.max(0, Math.ceil(seconds));
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainder = wholeSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updateLiveHud() {
+  const assignedIds = new Set(Object.values(assignments).filter(Boolean));
+  const availableStaff = staff.filter((member) => !assignedIds.has(member.id)).length;
+  const level = 1 + Math.floor(treatedPatients / 2);
+
+  document.getElementById("hud-score").textContent = score;
+  document.getElementById("hud-timer").textContent = formatTime(timeRemaining);
+  document.getElementById("hud-staff").textContent = `${availableStaff} / ${staff.length}`;
+  document.getElementById("hud-treated").textContent = treatedPatients;
+  document.getElementById("hud-level").textContent = level;
+  document.querySelector(".timer-item").classList.toggle("urgent", timeRemaining <= 30);
+}
 
 const waitingPatientPositions = {
   high: { x: 363, y: 113 },
@@ -719,6 +743,7 @@ function updateAssignmentUI() {
       "Select a patient in the waiting area.";
   }
   updateTreatmentUI();
+  updateLiveHud();
 }
 
 function selectPatient(patientId) {
@@ -772,12 +797,25 @@ canvas.addEventListener("click", (event) => {
 
 Object.keys(assignments).forEach(reconcilePatientTreatment);
 updateAssignmentUI();
+updateLiveHud();
 
 let previousTime = 0;
 
 function gameLoop(currentTime) {
   const deltaTime = previousTime ? Math.min((currentTime - previousTime) / 1000, 0.05) : 0;
   previousTime = currentTime;
+
+  if (timerRunning) {
+    timeRemaining = Math.max(0, 120 - (currentTime - timerStartedAt) / 1000);
+    if (timeRemaining <= 0.001) {
+      timeRemaining = 0;
+      timerRunning = false;
+      Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+      document.getElementById("assignment-feedback").textContent =
+        "Time is up! Final score: " + score;
+    }
+  }
+  updateLiveHud();
 
   let horizontal = 0;
   let vertical = 0;
@@ -797,7 +835,7 @@ function gameLoop(currentTime) {
   doctor.x = Math.max(doctor.radius + 32, Math.min(canvas.width - doctor.radius - 32, doctor.x));
   doctor.y = Math.max(doctor.radius + 32, Math.min(canvas.height - doctor.radius - 32, doctor.y));
 
-  if (deltaTime) {
+  if (deltaTime && timerRunning) {
     Object.keys(treatments).forEach((patientId) => {
       const treatment = treatments[patientId];
       treatment.progress += deltaTime / treatment.duration;
@@ -809,6 +847,7 @@ function gameLoop(currentTime) {
         }
 
         rewardedPatients.add(patientId);
+        treatedPatients += 1;
         const staffName = staffById[treatment.staffId].name;
         const urgency = patientUrgencies[patientId];
         const bonus = urgencyBonuses[urgency];
@@ -826,6 +865,7 @@ function gameLoop(currentTime) {
         void scoreValue.offsetWidth;
         scoreValue.classList.add("score-gain");
         updateAssignmentUI();
+        updateLiveHud();
       }
     });
   }
