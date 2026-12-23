@@ -273,6 +273,19 @@ function drawWaitingPatient(x, y, patient) {
   context.fillStyle = "#ffffff";
   context.font = "700 8px Segoe UI, Arial";
   context.fillText(patient.assigned || "Unassigned", 0, -43);
+
+  if (patient.treatment) {
+    const progress = Math.max(0, Math.min(1, patient.treatment.progress));
+    context.fillStyle = "#dce5ea";
+    roundedRect(-38, 35, 76, 8, 4, "#dce5ea");
+    if (progress > 0) {
+      context.fillStyle = "#48a878";
+      roundedRect(-38, 35, 76 * progress, 8, 4, "#48a878");
+    }
+    context.fillStyle = "#31566a";
+    context.font = "700 8px Segoe UI, Arial";
+    context.fillText(`${Math.round(progress * 100)}%`, 0, 53);
+  }
   context.textBaseline = "alphabetic";
 
   context.restore();
@@ -302,6 +315,13 @@ const assignments = {
   low: null
 };
 let selectedPatient = null;
+const treatments = {};
+const treatmentDurations = {
+  high: 10,
+  "medium-a": 8,
+  "medium-b": 8,
+  low: 6
+};
 
 const waitingPatientPositions = {
   high: { x: 363, y: 113 },
@@ -375,7 +395,8 @@ function drawHospitalLayout() {
     accessory: "scarf",
     urgency: "High",
     assigned: assignments.high ? staffById[assignments.high].shortName : null,
-    selected: selectedPatient === "high"
+    selected: selectedPatient === "high",
+    treatment: treatments.high
   });
   drawWaitingPatient(428, 113, {
     skin: "#9b684d",
@@ -387,7 +408,8 @@ function drawHospitalLayout() {
     accessory: "bag",
     urgency: "Medium",
     assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null,
-    selected: selectedPatient === "medium-a"
+    selected: selectedPatient === "medium-a",
+    treatment: treatments["medium-a"]
   });
   drawWaitingPatient(493, 113, {
     skin: "#d69a72",
@@ -398,7 +420,8 @@ function drawHospitalLayout() {
     accessory: "cane",
     urgency: "Medium",
     assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null,
-    selected: selectedPatient === "medium-b"
+    selected: selectedPatient === "medium-b",
+    treatment: treatments["medium-b"]
   });
   drawWaitingPatient(558, 113, {
     skin: "#754b3d",
@@ -408,7 +431,8 @@ function drawHospitalLayout() {
     style: "short",
     urgency: "Low",
     assigned: assignments.low ? staffById[assignments.low].shortName : null,
-    selected: selectedPatient === "low"
+    selected: selectedPatient === "low",
+    treatment: treatments.low
   });
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
@@ -565,6 +589,62 @@ function assignedPatient(staffId) {
   return Object.keys(assignments).find((patientId) => assignments[patientId] === staffId) || null;
 }
 
+function requiredRole(patientId) {
+  if (patientId === "high") return "Doctor";
+  if (patientId === "low") return "Nurse";
+  return null;
+}
+
+function hasCorrectStaff(patientId) {
+  const staffId = assignments[patientId];
+  if (!staffId) return false;
+  const role = requiredRole(patientId);
+  return !role || staffById[staffId].role === role;
+}
+
+function reconcilePatientTreatment(patientId) {
+  const staffId = assignments[patientId];
+  const treatment = treatments[patientId];
+
+  if (!staffId || !hasCorrectStaff(patientId)) {
+    delete treatments[patientId];
+    return;
+  }
+
+  if (!treatment || treatment.staffId !== staffId) {
+    treatments[patientId] = {
+      staffId,
+      progress: 0,
+      duration: treatmentDurations[patientId]
+    };
+  }
+}
+
+function updateTreatmentUI() {
+  const activePatients = Object.keys(treatments);
+  const container = document.getElementById("treatment-status");
+  if (!activePatients.length) {
+    container.textContent = "No active treatments.";
+    return;
+  }
+
+  container.innerHTML = activePatients.map((patientId) => {
+    const treatment = treatments[patientId];
+    const percentage = Math.round(treatment.progress * 100);
+    return `
+      <div class="treatment-row">
+        <div class="treatment-row-header">
+          <span>${patientLabels[patientId]} · ${staffById[treatment.staffId].name}</span>
+          <strong>${percentage}%</strong>
+        </div>
+        <div class="treatment-bar">
+          <div class="treatment-bar-fill" style="width: ${percentage}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 function updateAssignmentUI() {
   document.querySelectorAll(".assignments select").forEach((select) => {
     const patientId = select.dataset.patient;
@@ -616,6 +696,7 @@ function updateAssignmentUI() {
     document.getElementById("selection-status").textContent =
       "Select a patient in the waiting area.";
   }
+  updateTreatmentUI();
 }
 
 function selectPatient(patientId) {
@@ -636,13 +717,17 @@ document.querySelectorAll(".assignments select").forEach((select) => {
     }
 
     assignments[patientId] = staffId;
+    reconcilePatientTreatment(patientId);
     updateAssignmentUI();
     const patientName = patientLabels[patientId];
     const feedback = document.getElementById("assignment-feedback");
-    if (staffId) {
-      feedback.textContent = `${staffById[staffId].name} assigned to ${patientName} patient.`;
-    } else {
+    if (!staffId) {
       feedback.textContent = `${patientName} patient is now unassigned.`;
+    } else if (treatments[patientId]) {
+      feedback.textContent = `Treatment started: ${staffById[staffId].name} is treating ${patientName} patient.`;
+    } else {
+      const role = requiredRole(patientId);
+      feedback.textContent = `${staffById[staffId].name} assigned, but ${role} staff is required; treatment not started.`;
     }
   });
 });
@@ -663,6 +748,7 @@ canvas.addEventListener("click", (event) => {
   }
 });
 
+Object.keys(assignments).forEach(reconcilePatientTreatment);
 updateAssignmentUI();
 
 let previousTime = 0;
@@ -689,8 +775,24 @@ function gameLoop(currentTime) {
   doctor.x = Math.max(doctor.radius + 32, Math.min(canvas.width - doctor.radius - 32, doctor.x));
   doctor.y = Math.max(doctor.radius + 32, Math.min(canvas.height - doctor.radius - 32, doctor.y));
 
+  if (deltaTime) {
+    Object.keys(treatments).forEach((patientId) => {
+      const treatment = treatments[patientId];
+      treatment.progress += deltaTime / treatment.duration;
+      if (treatment.progress >= 1) {
+        const staffName = staffById[treatment.staffId].name;
+        delete treatments[patientId];
+        assignments[patientId] = null;
+        const feedback = document.getElementById("assignment-feedback");
+        feedback.textContent = `Treatment complete for ${patientLabels[patientId]} patient. ${staffName} is available.`;
+        updateAssignmentUI();
+      }
+    });
+  }
+
   drawHospitalLayout();
   drawDoctor(doctor);
+  updateTreatmentUI();
   requestAnimationFrame(gameLoop);
 }
 
