@@ -606,6 +606,8 @@ function restartCurrentLevel() {
       levelState = "tutorial";
       timerRunning = false;
       timeRemaining = 120;
+      tutorialStep = 0;
+      updateTutorialUI();
     }
   } else {
     levelState = "playing";
@@ -620,6 +622,9 @@ function restartCurrentLevel() {
 }
 
 document.getElementById("level-two-start").addEventListener("click", () => {
+  isPaused = false;
+  pausedElapsed = 0;
+  pausedAt = 0;
   currentLevel = 2;
   levelState = "playing";
   requiredPatients = levelTwoPatientIds;
@@ -642,6 +647,9 @@ document.getElementById("level-two-start").addEventListener("click", () => {
   treatmentDurations.low = 5;
   treatmentDurations["low-2"] = 6;
   document.getElementById("level-result").hidden = true;
+  document.getElementById("pause-status").textContent = "Running";
+  document.getElementById("pause-button").disabled = false;
+  document.getElementById("resume-button").disabled = true;
   document.getElementById("tutorial-panel").classList.add("tutorial-complete");
   document.getElementById("tutorial-title").textContent = "Level 2: Urgent Wave";
   document.getElementById("tutorial-text").textContent =
