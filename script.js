@@ -825,6 +825,75 @@ const doctor = {
   radius: 20
 };
 
+const hospitalBounds = { left: 32, top: 32, right: 928, bottom: 508 };
+
+const hospitalWalls = [
+  { x: 20, y: 20, width: 920, height: 12 },
+  { x: 20, y: 508, width: 920, height: 12 },
+  { x: 20, y: 20, width: 12, height: 500 },
+  { x: 928, y: 20, width: 12, height: 500 },
+  { x: 298, y: 20, width: 10, height: 155 },
+  { x: 652, y: 20, width: 10, height: 155 },
+  { x: 298, y: 335, width: 10, height: 185 },
+  { x: 652, y: 335, width: 10, height: 185 },
+  { x: 20, y: 175, width: 125, height: 10 },
+  { x: 193, y: 175, width: 277, height: 10 },
+  { x: 518, y: 175, width: 272, height: 10 },
+  { x: 838, y: 175, width: 102, height: 10 },
+  { x: 20, y: 325, width: 125, height: 10 },
+  { x: 193, y: 325, width: 277, height: 10 },
+  { x: 518, y: 325, width: 272, height: 10 },
+  { x: 838, y: 325, width: 102, height: 10 }
+];
+
+const hospitalObjects = [
+  { x: 82, y: 112, width: 145, height: 43 },
+  { x: 690, y: 85, width: 62, height: 34 },
+  { x: 760, y: 85, width: 62, height: 34 },
+  { x: 830, y: 85, width: 62, height: 34 },
+  { x: 72, y: 405, width: 86, height: 42 },
+  { x: 190, y: 405, width: 86, height: 42 },
+  { x: 335, y: 405, width: 86, height: 42 },
+  { x: 455, y: 405, width: 86, height: 42 },
+  { x: 695, y: 405, width: 86, height: 42 },
+  { x: 814, y: 405, width: 86, height: 42 }
+];
+
+function circleIntersectsRect(circle, rect, padding = 0) {
+  const nearestX = Math.max(rect.x - padding, Math.min(circle.x, rect.x + rect.width + padding));
+  const nearestY = Math.max(rect.y - padding, Math.min(circle.y, rect.y + rect.height + padding));
+  const dx = circle.x - nearestX;
+  const dy = circle.y - nearestY;
+  return dx * dx + dy * dy < circle.radius * circle.radius;
+}
+
+function circleIntersectsCircle(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const radius = a.radius + b.radius;
+  return dx * dx + dy * dy < radius * radius;
+}
+
+function doctorCanOccupy(x, y) {
+  if (x - doctor.radius < hospitalBounds.left ||
+      x + doctor.radius > hospitalBounds.right ||
+      y - doctor.radius < hospitalBounds.top ||
+      y + doctor.radius > hospitalBounds.bottom) {
+    return false;
+  }
+
+  const doctorCircle = { x, y, radius: doctor.radius };
+  if (hospitalWalls.some((wall) => circleIntersectsRect(doctorCircle, wall, 2)) ||
+      hospitalObjects.some((object) => circleIntersectsRect(doctorCircle, object, 5))) {
+    return false;
+  }
+
+  const positions = currentLevel === 2 ? levelTwoWaitingPositions : waitingPatientPositions;
+  return !Object.values(positions).some((patient) =>
+    circleIntersectsCircle(doctorCircle, { x: patient.x, y: patient.y, radius: 24 })
+  );
+}
+
 const pressedKeys = new Set();
 
 window.addEventListener("keydown", (event) => {
@@ -1191,12 +1260,17 @@ function gameLoop(currentTime) {
     const length = Math.hypot(horizontal, vertical);
     horizontal /= length;
     vertical /= length;
-    doctor.x += horizontal * doctor.speed * deltaTime;
-    doctor.y += vertical * doctor.speed * deltaTime;
+    const nextX = doctor.x + horizontal * doctor.speed * deltaTime;
+    const nextY = doctor.y + vertical * doctor.speed * deltaTime;
+
+    if (doctorCanOccupy(nextX, doctor.y)) doctor.x = nextX;
+    if (doctorCanOccupy(doctor.x, nextY)) doctor.y = nextY;
   }
 
-  doctor.x = Math.max(doctor.radius + 32, Math.min(canvas.width - doctor.radius - 32, doctor.x));
-  doctor.y = Math.max(doctor.radius + 32, Math.min(canvas.height - doctor.radius - 32, doctor.y));
+  doctor.x = Math.max(hospitalBounds.left + doctor.radius,
+    Math.min(hospitalBounds.right - doctor.radius, doctor.x));
+  doctor.y = Math.max(hospitalBounds.top + doctor.radius,
+    Math.min(hospitalBounds.bottom - doctor.radius, doctor.y));
 
   if (deltaTime) {
     Object.keys(treatments).forEach((patientId) => {
