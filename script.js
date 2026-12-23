@@ -346,6 +346,9 @@ let treatedPatients = 0;
 let timeRemaining = 120;
 let timerRunning = false;
 let timerStartedAt = performance.now();
+let isPaused = false;
+let pausedElapsed = 0;
+let pausedAt = 0;
 let tutorialStep = 0;
 let tutorialComplete = false;
 let levelState = "tutorial";
@@ -537,8 +540,82 @@ function checkLevelWin() {
 
 document.getElementById("level-restart").addEventListener("click", () => {
   playClickSound();
-  window.location.reload();
+  restartCurrentLevel();
 });
+
+function setPaused(paused) {
+  if (paused === isPaused) return;
+  isPaused = paused;
+
+  if (isPaused) {
+    pausedAt = performance.now();
+    document.getElementById("pause-status").textContent = "Paused";
+  } else {
+    const pauseDuration = performance.now() - pausedAt;
+    pausedElapsed += pauseDuration;
+    if (timerRunning) timerStartedAt += pauseDuration;
+    document.getElementById("pause-status").textContent = "Running";
+  }
+
+  document.getElementById("pause-button").disabled = isPaused;
+  document.getElementById("resume-button").disabled = !isPaused;
+  pressedKeys.clear();
+  playClickSound();
+}
+
+document.getElementById("pause-button").addEventListener("click", () => setPaused(true));
+document.getElementById("resume-button").addEventListener("click", () => setPaused(false));
+
+document.getElementById("restart-button").addEventListener("click", () => {
+  playClickSound();
+  restartCurrentLevel();
+});
+
+function restartCurrentLevel() {
+  isPaused = false;
+  pausedElapsed = 0;
+  pausedAt = 0;
+  score = 0;
+  treatedPatients = 0;
+  objectiveFailures = 0;
+  rewardedPatients.clear();
+  Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+  Object.keys(assignments).forEach((patientId) => {
+    assignments[patientId] = null;
+  });
+  resetHospitalResources();
+  pressedKeys.clear();
+
+  document.getElementById("level-result").hidden = true;
+  document.getElementById("pause-status").textContent = "Running";
+  document.getElementById("pause-button").disabled = false;
+  document.getElementById("resume-button").disabled = true;
+  document.getElementById("score-value").textContent = "0";
+  document.getElementById("header-score").textContent = "0";
+  document.getElementById("hud-score").textContent = "0";
+
+  if (currentLevel === 1) {
+    if (tutorialComplete) {
+      levelState = "playing";
+      timerRunning = true;
+      timeRemaining = 120;
+      timerStartedAt = performance.now();
+    } else {
+      levelState = "tutorial";
+      timerRunning = false;
+      timeRemaining = 120;
+    }
+  } else {
+    levelState = "playing";
+    timerRunning = true;
+    timeRemaining = 90;
+    timerStartedAt = performance.now();
+  }
+
+  document.getElementById("assignment-feedback").textContent = "Level restarted.";
+  updateAssignmentUI();
+  updateLiveHud();
+}
 
 document.getElementById("level-two-start").addEventListener("click", () => {
   currentLevel = 2;
@@ -1328,6 +1405,14 @@ updateResourceUI();
 let previousTime = 0;
 
 function gameLoop(currentTime) {
+  if (isPaused) {
+    drawHospitalLayout();
+    drawDoctor(doctor);
+    updateTreatmentUI();
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
   const deltaTime = previousTime ? Math.min((currentTime - previousTime) / 1000, 0.05) : 0;
   previousTime = currentTime;
 
