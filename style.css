@@ -155,6 +155,15 @@ h1 {
   cursor: pointer;
 }
 
+#level-two-start {
+  margin-left: 8px;
+  background: #397449;
+}
+
+.level-two-control:not([hidden]) {
+  display: grid;
+}
+
 .tutorial-panel {
   display: flex;
   align-items: center;

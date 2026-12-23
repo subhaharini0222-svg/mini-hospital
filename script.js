@@ -310,23 +310,29 @@ const staff = [
 const staffById = Object.fromEntries(staff.map((member) => [member.id, member]));
 const assignments = {
   high: null,
+  "high-2": null,
   "medium-a": null,
   "medium-b": null,
-  low: null
+  low: null,
+  "low-2": null
 };
 let selectedPatient = null;
 const treatments = {};
 const treatmentDurations = {
   high: 3,
+  "high-2": 3,
   "medium-a": 3,
   "medium-b": 3,
-  low: 3
+  low: 3,
+  "low-2": 3
 };
 const patientUrgencies = {
   high: "High",
+  "high-2": "High",
   "medium-a": "Medium",
   "medium-b": "Medium",
-  low: "Low"
+  low: "Low",
+  "low-2": "Low"
 };
 const baseTreatmentPoints = 100;
 const urgencyBonuses = {
@@ -344,8 +350,11 @@ let tutorialStep = 0;
 let tutorialComplete = false;
 let levelState = "tutorial";
 let objectiveFailures = 0;
-const requiredPatients = ["high", "medium-a", "low"];
 const objectiveFailureLimit = 3;
+let currentLevel = 1;
+let requiredPatients = ["high", "medium-a", "low"];
+
+const levelTwoPatientIds = ["high", "high-2", "medium-a", "medium-b", "low", "low-2"];
 
 function showLevelResult(outcome, reason) {
   if (levelState === "won" || levelState === "lost") return;
@@ -354,10 +363,14 @@ function showLevelResult(outcome, reason) {
   Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
   document.getElementById("level-result").hidden = false;
   document.getElementById("level-result-title").textContent =
-    outcome === "win" ? "Level 1 Complete!" : "Level 1 Failed";
+    outcome === "win" ? `Level ${currentLevel} Complete!` : `Level ${currentLevel} Failed`;
   document.getElementById("level-result-kicker").textContent =
     outcome === "win" ? "You win" : "You lose";
   document.getElementById("level-result-text").textContent = reason;
+  document.getElementById("level-two-start").hidden =
+    !(outcome === "win" && currentLevel === 1);
+  document.getElementById("level-restart").textContent =
+    `Restart Level ${currentLevel}`;
 }
 
 function checkLevelWin() {
@@ -371,6 +384,41 @@ document.getElementById("level-restart").addEventListener("click", () => {
   window.location.reload();
 });
 
+document.getElementById("level-two-start").addEventListener("click", () => {
+  currentLevel = 2;
+  levelState = "playing";
+  requiredPatients = levelTwoPatientIds;
+  objectiveFailures = 0;
+  rewardedPatients.clear();
+  treatedPatients = 0;
+  timeRemaining = 90;
+  timerRunning = true;
+  timerStartedAt = performance.now();
+  Object.keys(assignments).forEach((patientId) => {
+    assignments[patientId] = null;
+  });
+  Object.keys(treatments).forEach((patientId) => delete treatments[patientId]);
+  treatmentDurations.high = 5;
+  treatmentDurations["high-2"] = 6;
+  treatmentDurations["medium-a"] = 5;
+  treatmentDurations["medium-b"] = 6;
+  treatmentDurations.low = 5;
+  treatmentDurations["low-2"] = 6;
+  document.getElementById("level-result").hidden = true;
+  document.getElementById("tutorial-panel").classList.add("tutorial-complete");
+  document.getElementById("tutorial-title").textContent = "Level 2: Urgent Wave";
+  document.getElementById("tutorial-text").textContent =
+    "Six patients are waiting. Prioritize High cases, but keep the limited staff assigned efficiently.";
+  document.getElementById("tutorial-progress").textContent = "Level 2 · 90 seconds";
+  document.getElementById("tutorial-next").hidden = true;
+  document.querySelectorAll(".level-two-control").forEach((label) => {
+    label.hidden = false;
+  });
+  document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.remove("tutorial-hidden");
+  updateAssignmentUI();
+  updateLiveHud();
+});
+
 function formatTime(seconds) {
   const wholeSeconds = Math.max(0, Math.ceil(seconds));
   const minutes = Math.floor(wholeSeconds / 60);
@@ -381,13 +429,12 @@ function formatTime(seconds) {
 function updateLiveHud() {
   const assignedIds = new Set(Object.values(assignments).filter(Boolean));
   const availableStaff = staff.filter((member) => !assignedIds.has(member.id)).length;
-  const level = 1 + Math.floor(treatedPatients / 2);
 
   document.getElementById("hud-score").textContent = score;
   document.getElementById("hud-timer").textContent = formatTime(timeRemaining);
   document.getElementById("hud-staff").textContent = `${availableStaff} / ${staff.length}`;
   document.getElementById("hud-treated").textContent = treatedPatients;
-  document.getElementById("hud-level").textContent = level;
+  document.getElementById("hud-level").textContent = currentLevel;
   document.querySelector(".timer-item").classList.toggle("urgent", timeRemaining <= 30);
 }
 
@@ -395,6 +442,15 @@ const waitingPatientPositions = {
   high: { x: 363, y: 113 },
   "medium-a": { x: 428, y: 113 },
   low: { x: 558, y: 113 }
+};
+
+const levelTwoWaitingPositions = {
+  high: { x: 320, y: 113 },
+  "high-2": { x: 376, y: 113 },
+  "medium-a": { x: 432, y: 113 },
+  "medium-b": { x: 488, y: 113 },
+  low: { x: 544, y: 113 },
+  "low-2": { x: 600, y: 113 }
 };
 
 function drawHospitalLayout() {
@@ -453,7 +509,8 @@ function drawHospitalLayout() {
   chair(410, 105, "#64b5a7");
   chair(475, 105, "#f2a65a");
   chair(540, 105, "#f2a65a");
-  drawWaitingPatient(363, 113, {
+  if (currentLevel !== 2) {
+    drawWaitingPatient(363, 113, {
     skin: "#f0bd94",
     hair: "#553a31",
     shirt: "#55a7c4",
@@ -464,8 +521,8 @@ function drawHospitalLayout() {
     assigned: assignments.high ? staffById[assignments.high].shortName : null,
     selected: selectedPatient === "high",
     treatment: treatments.high
-  });
-  drawWaitingPatient(428, 113, {
+    });
+    drawWaitingPatient(428, 113, {
     skin: "#9b684d",
     hair: "#30241f",
     shirt: "#ef8a79",
@@ -477,8 +534,8 @@ function drawHospitalLayout() {
     assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null,
     selected: selectedPatient === "medium-a",
     treatment: treatments["medium-a"]
-  });
-  drawWaitingPatient(558, 113, {
+    });
+    drawWaitingPatient(558, 113, {
     skin: "#754b3d",
     hair: "#241714",
     shirt: "#c87bb2",
@@ -488,7 +545,46 @@ function drawHospitalLayout() {
     assigned: assignments.low ? staffById[assignments.low].shortName : null,
     selected: selectedPatient === "low",
     treatment: treatments.low
-  });
+    });
+  }
+  if (currentLevel === 2) {
+    drawWaitingPatient(320, 113, {
+      skin: "#f0bd94", hair: "#553a31", shirt: "#55a7c4", pants: "#476b87",
+      style: "bun", accessory: "scarf", urgency: "High",
+      assigned: assignments.high ? staffById[assignments.high].shortName : null,
+      selected: selectedPatient === "high", treatment: treatments.high
+    });
+    drawWaitingPatient(376, 113, {
+      skin: "#9b684d", hair: "#30241f", shirt: "#ef6d73", pants: "#657b70",
+      style: "curly", glasses: true, accessory: "bag", urgency: "High",
+      assigned: assignments["high-2"] ? staffById[assignments["high-2"]].shortName : null,
+      selected: selectedPatient === "high-2", treatment: treatments["high-2"]
+    });
+    drawWaitingPatient(432, 113, {
+      skin: "#9b684d", hair: "#30241f", shirt: "#ef8a79", pants: "#657b70",
+      style: "curly", glasses: true, accessory: "bag", urgency: "Medium",
+      assigned: assignments["medium-a"] ? staffById[assignments["medium-a"]].shortName : null,
+      selected: selectedPatient === "medium-a", treatment: treatments["medium-a"]
+    });
+    drawWaitingPatient(488, 113, {
+      skin: "#d69a72", hair: "#263f50", shirt: "#79bd73", pants: "#5a7087",
+      style: "cap", accessory: "cane", urgency: "Medium",
+      assigned: assignments["medium-b"] ? staffById[assignments["medium-b"]].shortName : null,
+      selected: selectedPatient === "medium-b", treatment: treatments["medium-b"]
+    });
+    drawWaitingPatient(544, 113, {
+      skin: "#754b3d", hair: "#241714", shirt: "#c87bb2", pants: "#775d91",
+      style: "short", urgency: "Low",
+      assigned: assignments.low ? staffById[assignments.low].shortName : null,
+      selected: selectedPatient === "low", treatment: treatments.low
+    });
+    drawWaitingPatient(600, 113, {
+      skin: "#754b3d", hair: "#241714", shirt: "#58b79b", pants: "#775d91",
+      style: "bun", urgency: "Low",
+      assigned: assignments["low-2"] ? staffById[assignments["low-2"]].shortName : null,
+      selected: selectedPatient === "low-2", treatment: treatments["low-2"]
+    });
+  }
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
   plant(630, 132);
@@ -635,9 +731,11 @@ window.addEventListener("blur", () => {
 
 const patientLabels = {
   high: "High",
+  "high-2": "High 2",
   "medium-a": "Medium A",
   "medium-b": "Medium B",
-  low: "Low"
+  low: "Low",
+  "low-2": "Low 2"
 };
 
 const tutorialSteps = [
@@ -681,7 +779,11 @@ function updateTutorialUI() {
     nextButton.hidden = true;
   }
 
-  document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.add("tutorial-hidden");
+  if (currentLevel !== 2) {
+    document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.add("tutorial-hidden");
+  } else {
+    document.querySelector('[data-patient="medium-b"]')?.closest("label").classList.remove("tutorial-hidden");
+  }
   updateAssignmentUI();
 }
 
@@ -717,8 +819,8 @@ function assignedPatient(staffId) {
 }
 
 function requiredRole(patientId) {
-  if (patientId === "high") return "Doctor";
-  if (patientId === "low") return "Nurse";
+  if (patientId === "high" || patientId === "high-2") return "Doctor";
+  if (patientId === "low" || patientId === "low-2") return "Nurse";
   return null;
 }
 
@@ -889,7 +991,8 @@ canvas.addEventListener("click", (event) => {
   const canvasX = (event.clientX - bounds.left) * (canvas.width / bounds.width);
   const canvasY = (event.clientY - bounds.top) * (canvas.height / bounds.height);
 
-  const selected = Object.entries(waitingPatientPositions).find(([, position]) => (
+  const positions = currentLevel === 2 ? levelTwoWaitingPositions : waitingPatientPositions;
+  const selected = Object.entries(positions).find(([, position]) => (
     Math.abs(canvasX - position.x) <= 38 &&
     canvasY >= position.y - 65 &&
     canvasY <= position.y + 38
@@ -911,7 +1014,8 @@ function gameLoop(currentTime) {
   previousTime = currentTime;
 
   if (timerRunning) {
-    timeRemaining = Math.max(0, 120 - (currentTime - timerStartedAt) / 1000);
+    const levelDuration = currentLevel === 2 ? 90 : 120;
+    timeRemaining = Math.max(0, levelDuration - (currentTime - timerStartedAt) / 1000);
     if (timeRemaining <= 0.001) {
       timeRemaining = 0;
       timerRunning = false;

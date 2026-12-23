@@ -45,6 +45,7 @@
         <h2 id="level-result-title">Result</h2>
         <p id="level-result-text"></p>
         <button id="level-restart" type="button">Restart Level 1</button>
+        <button id="level-two-start" type="button" hidden>Start Level 2</button>
       </div>
     </section>
 
@@ -107,6 +108,12 @@
           </label>
           <label>Low urgency
             <select id="assign-low" data-patient="low"></select>
+          </label>
+          <label class="level-two-control" hidden>High urgency 2
+            <select id="assign-high-2" data-patient="high-2"></select>
+          </label>
+          <label class="level-two-control" hidden>Low urgency 2
+            <select id="assign-low-2" data-patient="low-2"></select>
           </label>
           <p id="assignment-feedback" class="assignment-feedback" role="status" aria-live="polite">Choose a staff member to assign.</p>
         </div>
