@@ -1,0 +1,150 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #eef4f8;
+  color: #18324a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.app {
+  width: min(1180px, 94vw);
+  margin: 0 auto;
+  padding: 32px 0;
+}
+
+.page-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: #60758a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1;
+}
+
+.project-status {
+  margin: 0 0 3px;
+  border-radius: 999px;
+  background: #dcecf4;
+  color: #285d78;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.game-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  overflow: hidden;
+  border: 1px solid #cbd8e2;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 40px rgba(45, 75, 96, 0.12);
+}
+
+.canvas-wrap {
+  min-width: 0;
+  background: #d9e6ec;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.info-panel {
+  padding: 22px;
+  border-left: 1px solid #d9e3ea;
+  background: #ffffff;
+}
+
+.info-panel h2 {
+  margin: 0 0 18px;
+  font-size: 1.1rem;
+}
+
+.info-panel dl {
+  margin: 0;
+}
+
+.info-panel dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf1f4;
+}
+
+.info-panel dt {
+  color: #60758a;
+}
+
+.info-panel dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+.setup-note {
+  margin: 20px 0 0;
+  color: #60758a;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 800px) {
+  .game-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .info-panel {
+    border-left: 0;
+    border-top: 1px solid #d9e3ea;
+  }
+
+  .info-panel dl {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .info-panel dl div {
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  .app {
+    width: 96vw;
+    padding-top: 20px;
+  }
+
+  .page-header {
+    align-items: start;
+  }
+
+  .project-status {
+    flex-shrink: 0;
+  }
+}

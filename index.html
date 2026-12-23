@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mini Hospital</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">2D hospital project</p>
+        <h1>Mini Hospital</h1>
+      </div>
+      <p class="project-status">Setup preview</p>
+    </header>
+
+    <section class="game-shell" aria-label="Mini Hospital game area">
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="960" height="540">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+      </div>
+
+      <aside class="info-panel" aria-labelledby="info-title">
+        <h2 id="info-title">Hospital Overview</h2>
+        <dl>
+          <div>
+            <dt>Patients</dt>
+            <dd>—</dd>
+          </div>
+          <div>
+            <dt>Staff</dt>
+            <dd>—</dd>
+          </div>
+          <div>
+            <dt>Day</dt>
+            <dd>Not started</dd>
+          </div>
+        </dl>
+        <p class="setup-note">The canvas layout is ready. Gameplay will be added later.</p>
+      </aside>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
