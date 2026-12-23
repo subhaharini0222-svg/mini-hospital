@@ -244,4 +244,118 @@ function drawHospitalLayout() {
   });
 }
 
-drawHospitalLayout();
+function drawDoctor(doctor) {
+  context.save();
+  context.translate(doctor.x, doctor.y);
+
+  context.fillStyle = "rgba(49,86,106,0.18)";
+  context.beginPath();
+  context.ellipse(0, 23, 18, 7, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#31566a";
+  context.fillRect(-11, 8, 8, 18);
+  context.fillRect(3, 8, 8, 18);
+  context.fillStyle = "#263f50";
+  context.fillRect(-13, 23, 12, 5);
+  context.fillRect(1, 23, 12, 5);
+
+  context.fillStyle = "#ffffff";
+  context.beginPath();
+  context.moveTo(-17, -10);
+  context.quadraticCurveTo(-20, 8, -12, 13);
+  context.lineTo(12, 13);
+  context.quadraticCurveTo(20, 8, 17, -10);
+  context.closePath();
+  context.fill();
+  context.strokeStyle = "#789baa";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.fillStyle = "#73b9ce";
+  context.beginPath();
+  context.moveTo(-5, -10);
+  context.lineTo(0, 2);
+  context.lineTo(5, -10);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#f0bd94";
+  context.beginPath();
+  context.arc(0, -18, 13, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#553a31";
+  context.beginPath();
+  context.arc(0, -21, 13, Math.PI, Math.PI * 2);
+  context.fill();
+  context.fillRect(-13, -21, 26, 5);
+
+  context.strokeStyle = "#31566a";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-6, -2);
+  context.quadraticCurveTo(-13, 8, -7, 12);
+  context.moveTo(6, -2);
+  context.quadraticCurveTo(13, 8, 7, 12);
+  context.stroke();
+
+  context.restore();
+}
+
+const doctor = {
+  x: 480,
+  y: 270,
+  speed: 190,
+  radius: 20
+};
+
+const pressedKeys = new Set();
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (
+    ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(key)
+  ) {
+    event.preventDefault();
+    pressedKeys.add(key);
+  }
+});
+
+window.addEventListener("keyup", (event) => {
+  pressedKeys.delete(event.key.toLowerCase());
+});
+
+window.addEventListener("blur", () => {
+  pressedKeys.clear();
+});
+
+let previousTime = 0;
+
+function gameLoop(currentTime) {
+  const deltaTime = previousTime ? Math.min((currentTime - previousTime) / 1000, 0.05) : 0;
+  previousTime = currentTime;
+
+  let horizontal = 0;
+  let vertical = 0;
+  if (pressedKeys.has("arrowleft") || pressedKeys.has("a")) horizontal -= 1;
+  if (pressedKeys.has("arrowright") || pressedKeys.has("d")) horizontal += 1;
+  if (pressedKeys.has("arrowup") || pressedKeys.has("w")) vertical -= 1;
+  if (pressedKeys.has("arrowdown") || pressedKeys.has("s")) vertical += 1;
+
+  if (horizontal !== 0 || vertical !== 0) {
+    const length = Math.hypot(horizontal, vertical);
+    horizontal /= length;
+    vertical /= length;
+    doctor.x += horizontal * doctor.speed * deltaTime;
+    doctor.y += vertical * doctor.speed * deltaTime;
+  }
+
+  doctor.x = Math.max(doctor.radius + 32, Math.min(canvas.width - doctor.radius - 32, doctor.x));
+  doctor.y = Math.max(doctor.radius + 32, Math.min(canvas.height - doctor.radius - 32, doctor.y));
+
+  drawHospitalLayout();
+  drawDoctor(doctor);
+  requestAnimationFrame(gameLoop);
+}
+
+requestAnimationFrame(gameLoop);
