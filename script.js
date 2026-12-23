@@ -322,6 +322,20 @@ const treatmentDurations = {
   "medium-b": 8,
   low: 6
 };
+const patientUrgencies = {
+  high: "High",
+  "medium-a": "Medium",
+  "medium-b": "Medium",
+  low: "Low"
+};
+const baseTreatmentPoints = 100;
+const urgencyBonuses = {
+  High: 50,
+  Medium: 25,
+  Low: 0
+};
+let score = 0;
+const rewardedPatients = new Set();
 
 const waitingPatientPositions = {
   high: { x: 363, y: 113 },
@@ -603,6 +617,12 @@ function hasCorrectStaff(patientId) {
 }
 
 function reconcilePatientTreatment(patientId) {
+  if (rewardedPatients.has(patientId)) {
+    delete treatments[patientId];
+    assignments[patientId] = null;
+    return;
+  }
+
   const staffId = assignments[patientId];
   const treatment = treatments[patientId];
 
@@ -648,13 +668,15 @@ function updateTreatmentUI() {
 function updateAssignmentUI() {
   document.querySelectorAll(".assignments select").forEach((select) => {
     const patientId = select.dataset.patient;
+    const alreadyRewarded = rewardedPatients.has(patientId);
+    select.disabled = alreadyRewarded;
     select.closest("label").classList.toggle("selected-patient", patientId === selectedPatient);
     const currentStaffId = assignments[patientId];
     select.replaceChildren();
 
     const unassignedOption = document.createElement("option");
     unassignedOption.value = "";
-    unassignedOption.textContent = "Unassigned";
+    unassignedOption.textContent = alreadyRewarded ? "Treatment complete" : "Unassigned";
     select.appendChild(unassignedOption);
 
     staff.forEach((member) => {
@@ -780,11 +802,29 @@ function gameLoop(currentTime) {
       const treatment = treatments[patientId];
       treatment.progress += deltaTime / treatment.duration;
       if (treatment.progress >= 1) {
+        if (rewardedPatients.has(patientId)) {
+          delete treatments[patientId];
+          assignments[patientId] = null;
+          return;
+        }
+
+        rewardedPatients.add(patientId);
         const staffName = staffById[treatment.staffId].name;
+        const urgency = patientUrgencies[patientId];
+        const bonus = urgencyBonuses[urgency];
+        const pointsEarned = baseTreatmentPoints + bonus;
+        score += pointsEarned;
         delete treatments[patientId];
         assignments[patientId] = null;
         const feedback = document.getElementById("assignment-feedback");
-        feedback.textContent = `Treatment complete for ${patientLabels[patientId]} patient. ${staffName} is available.`;
+        const bonusText = bonus ? ` (+${bonus} urgency bonus)` : "";
+        feedback.textContent = `Treatment complete: +${pointsEarned} points${bonusText}. ${staffName} is available.`;
+        const scoreValue = document.getElementById("score-value");
+        document.getElementById("header-score").textContent = score;
+        scoreValue.textContent = score;
+        scoreValue.classList.remove("score-gain");
+        void scoreValue.offsetWidth;
+        scoreValue.classList.add("score-gain");
         updateAssignmentUI();
       }
     });

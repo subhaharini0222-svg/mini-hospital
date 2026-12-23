@@ -28,6 +28,16 @@ body {
   margin-bottom: 18px;
 }
 
+.score-gain {
+  animation: score-pop 0.45s ease-out;
+}
+
+@keyframes score-pop {
+  0% { color: #18324a; transform: scale(1); }
+  45% { color: #2f8f55; transform: scale(1.18); }
+  100% { color: #18324a; transform: scale(1); }
+}
+
 .eyebrow {
   margin: 0 0 4px;
   color: #60758a;
