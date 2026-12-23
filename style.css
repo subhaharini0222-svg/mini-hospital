@@ -440,6 +440,41 @@ canvas {
   font-size: 0.95rem;
 }
 
+.facility-switches {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #edf1f4;
+}
+
+.facility-switches h3 {
+  margin: 0 0 2px;
+  font-size: 0.95rem;
+}
+
+.facility-switches button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #cbd8e2;
+  border-radius: 8px;
+  background: #edf7ef;
+  color: #397449;
+  padding: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.facility-switches button.off {
+  background: #f5f6f7;
+  color: #758793;
+}
+
+.facility-switches button strong {
+  font-size: 0.78rem;
+}
+
 .treatment-row {
   margin-top: 7px;
   color: #60758a;

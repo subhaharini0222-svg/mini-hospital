@@ -355,6 +355,11 @@ let currentLevel = 1;
 let requiredPatients = ["high", "medium-a", "low"];
 
 const levelTwoPatientIds = ["high", "high-2", "medium-a", "medium-b", "low", "low-2"];
+const facilitySwitches = {
+  lighting: true,
+  pharmacy: true,
+  treatment: true
+};
 
 function showLevelResult(outcome, reason) {
   if (levelState === "won" || levelState === "lost") return;
@@ -438,6 +443,46 @@ function updateLiveHud() {
   document.querySelector(".timer-item").classList.toggle("urgent", timeRemaining <= 30);
 }
 
+function drawFacilitySwitch(x, y, switchId) {
+  const active = facilitySwitches[switchId];
+  context.fillStyle = "#ffffff";
+  roundedRect(x - 24, y - 15, 48, 30, 6, "#ffffff", "#789baa");
+  context.fillStyle = active ? "#48a878" : "#758793";
+  context.beginPath();
+  context.arc(active ? x + 10 : x - 10, y, 9, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = "#31566a";
+  context.font = "700 9px Segoe UI, Arial";
+  context.textAlign = "center";
+  context.fillText(active ? "ON" : "OFF", x, y + 28);
+}
+
+const facilitySwitchPositions = {
+  lighting: { x: 905, y: 205 },
+  pharmacy: { x: 905, y: 90 },
+  treatment: { x: 905, y: 390 }
+};
+
+function updateFacilitySwitchUI() {
+  Object.keys(facilitySwitches).forEach((switchId) => {
+    const active = facilitySwitches[switchId];
+    const button = document.querySelector(`[data-switch="${switchId}"]`);
+    const status = document.getElementById(`switch-${switchId}-status`);
+    button.classList.toggle("off", !active);
+    status.textContent = active ? "ON" : "OFF";
+  });
+}
+
+document.querySelectorAll("[data-switch]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const switchId = button.dataset.switch;
+    facilitySwitches[switchId] = !facilitySwitches[switchId];
+    updateFacilitySwitchUI();
+  });
+});
+
+updateFacilitySwitchUI();
+
 const waitingPatientPositions = {
   high: { x: 363, y: 113 },
   "medium-a": { x: 428, y: 113 },
@@ -455,7 +500,7 @@ const levelTwoWaitingPositions = {
 
 function drawHospitalLayout() {
   context.clearRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#b7dbe3";
+  context.fillStyle = facilitySwitches.lighting ? "#b7dbe3" : "#78909c";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   // Room floor areas.
@@ -466,6 +511,17 @@ function drawHospitalLayout() {
   roomFloor(298, 335, 364, 185, "#ffe3e7");
   roomFloor(662, 335, 278, 185, "#dff0d9");
   roomFloor(20, 175, 920, 160, "#d3e9ed");
+  if (!facilitySwitches.lighting) {
+    context.fillStyle = "rgba(30,45,57,0.28)";
+    context.fillRect(20, 20, 920, 500);
+  }
+  if (!facilitySwitches.pharmacy) {
+    context.fillStyle = "rgba(91,72,107,0.22)";
+    context.fillRect(662, 20, 278, 155);
+  }
+  drawFacilitySwitch(905, 205, "lighting");
+  drawFacilitySwitch(905, 90, "pharmacy");
+  drawFacilitySwitch(905, 390, "treatment");
 
   // Outer walls.
   wall(20, 20, 920, 12);
@@ -991,6 +1047,16 @@ canvas.addEventListener("click", (event) => {
   const canvasX = (event.clientX - bounds.left) * (canvas.width / bounds.width);
   const canvasY = (event.clientY - bounds.top) * (canvas.height / bounds.height);
 
+  const clickedSwitch = Object.entries(facilitySwitchPositions).find(([, position]) => (
+    Math.abs(canvasX - position.x) <= 27 &&
+    Math.abs(canvasY - position.y) <= 30
+  ));
+  if (clickedSwitch) {
+    facilitySwitches[clickedSwitch[0]] = !facilitySwitches[clickedSwitch[0]];
+    updateFacilitySwitchUI();
+    return;
+  }
+
   const positions = currentLevel === 2 ? levelTwoWaitingPositions : waitingPatientPositions;
   const selected = Object.entries(positions).find(([, position]) => (
     Math.abs(canvasX - position.x) <= 38 &&
@@ -1048,7 +1114,10 @@ function gameLoop(currentTime) {
   if (deltaTime) {
     Object.keys(treatments).forEach((patientId) => {
       const treatment = treatments[patientId];
-      treatment.progress += deltaTime / treatment.duration;
+      const treatmentMultiplier = facilitySwitches.treatment ? 1 : 0.55;
+      const pharmacyMultiplier =
+        facilitySwitches.pharmacy || !["low", "low-2"].includes(patientId) ? 1 : 0.7;
+      treatment.progress += (deltaTime * treatmentMultiplier * pharmacyMultiplier) / treatment.duration;
       if (treatment.progress >= 1) {
         if (rewardedPatients.has(patientId)) {
           delete treatments[patientId];
