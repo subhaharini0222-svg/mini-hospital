@@ -1,107 +1,247 @@
 const canvas = document.getElementById("game-canvas");
 const context = canvas.getContext("2d");
 
-function drawFloorRect(x, y, width, height, fill) {
-  context.fillStyle = fill;
-  context.fillRect(x, y, width, height);
+function roundedRect(x, y, width, height, radius, fill, stroke) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.lineTo(x + width - radius, y);
+  context.quadraticCurveTo(x + width, y, x + width, y + radius);
+  context.lineTo(x + width, y + height - radius);
+  context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  context.lineTo(x + radius, y + height);
+  context.quadraticCurveTo(x, y + height, x, y + height - radius);
+  context.lineTo(x, y + radius);
+  context.quadraticCurveTo(x, y, x + radius, y);
+  context.closePath();
+  if (fill) {
+    context.fillStyle = fill;
+    context.fill();
+  }
+  if (stroke) {
+    context.strokeStyle = stroke;
+    context.lineWidth = 3;
+    context.stroke();
+  }
 }
 
-function drawWall(x, y, width, height) {
-  context.fillStyle = "#91a8b5";
+function roomFloor(x, y, width, height, color) {
+  context.fillStyle = color;
   context.fillRect(x, y, width, height);
-  context.fillStyle = "#c7d5dd";
-  context.fillRect(x + 3, y + 3, Math.max(0, width - 6), 3);
+
+  context.save();
+  context.globalAlpha = 0.16;
+  context.strokeStyle = "#ffffff";
+  context.lineWidth = 2;
+  for (let tileY = y + 32; tileY < y + height; tileY += 32) {
+    context.beginPath();
+    context.moveTo(x, tileY);
+    context.lineTo(x + width, tileY);
+    context.stroke();
+  }
+  for (let tileX = x + 32; tileX < x + width; tileX += 32) {
+    context.beginPath();
+    context.moveTo(tileX, y);
+    context.lineTo(tileX, y + height);
+    context.stroke();
+  }
+  context.restore();
 }
 
-function drawRoomLabel(text, x, y) {
-  context.fillStyle = "#455d70";
-  context.font = "700 16px Segoe UI, Arial";
+function wall(x, y, width, height) {
+  context.fillStyle = "#86aebb";
+  context.fillRect(x, y, width, height);
+  context.fillStyle = "#dff1f3";
+  context.fillRect(x + 3, y + 3, Math.max(0, width - 6), 4);
+  context.fillStyle = "#628c9c";
+  context.fillRect(x, y + height - 5, width, 5);
+}
+
+function roomLabel(text, x, y, color = "#31566a") {
+  context.fillStyle = "rgba(255,255,255,0.92)";
+  roundedRect(x - 65, y - 24, 130, 32, 16, "rgba(255,255,255,0.92)");
+  context.fillStyle = color;
+  context.font = "700 15px Segoe UI, Arial";
   context.textAlign = "center";
-  context.fillText(text, x, y);
+  context.textBaseline = "middle";
+  context.fillText(text, x, y - 8);
+  context.textBaseline = "alphabetic";
 }
 
-function drawBed(x, y) {
+function plant(x, y) {
+  context.fillStyle = "#cf916a";
+  context.beginPath();
+  context.moveTo(x - 13, y);
+  context.lineTo(x + 13, y);
+  context.lineTo(x + 9, y + 24);
+  context.lineTo(x - 9, y + 24);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#48a878";
+  [-18, -9, 0, 9, 18].forEach((offset, index) => {
+    context.beginPath();
+    context.ellipse(x + offset, y - 6 - (index % 2) * 5, 7, 15, offset / 18, 0, Math.PI * 2);
+    context.fill();
+  });
+}
+
+function chair(x, y, color) {
+  roundedRect(x, y, 38, 30, 8, color, "#ffffff");
+  roundedRect(x + 3, y - 13, 32, 17, 7, color, "#ffffff");
+  context.fillStyle = "#6d8794";
+  context.fillRect(x + 5, y + 28, 5, 8);
+  context.fillRect(x + 28, y + 28, 5, 8);
+}
+
+function bed(x, y, blanketColor) {
+  roundedRect(x, y, 86, 42, 7, "#ffffff", "#789baa");
+  roundedRect(x + 8, y + 7, 25, 28, 5, "#b9dce8");
+  roundedRect(x + 37, y + 7, 41, 28, 5, blanketColor);
+  context.fillStyle = "#789baa";
+  context.fillRect(x - 4, y + 9, 5, 24);
+  context.fillRect(x + 85, y + 9, 5, 24);
+}
+
+function cabinet(x, y, color) {
+  roundedRect(x, y, 62, 34, 5, color, "#ffffff");
+  context.fillStyle = "rgba(49,86,106,0.35)";
+  context.fillRect(x + 30, y + 5, 2, 24);
+  context.fillRect(x + 7, y + 16, 48, 2);
+}
+
+function poster(x, y, color, symbol) {
   context.fillStyle = "#ffffff";
-  context.fillRect(x, y, 76, 34);
-  context.strokeStyle = "#7393a5";
-  context.lineWidth = 3;
-  context.strokeRect(x, y, 76, 34);
-  context.fillStyle = "#79bed1";
-  context.fillRect(x + 5, y + 5, 22, 24);
-  context.fillStyle = "#7f95a4";
-  context.fillRect(x - 4, y + 7, 4, 20);
-  context.fillRect(x + 76, y + 7, 4, 20);
+  context.fillRect(x - 21, y - 25, 42, 50);
+  context.fillStyle = color;
+  context.fillRect(x - 17, y - 21, 34, 42);
+  context.fillStyle = "#ffffff";
+  context.font = "700 22px Arial";
+  context.textAlign = "center";
+  context.fillText(symbol, x, y + 8);
 }
 
-function drawReceptionDesk(x, y) {
-  context.fillStyle = "#f7fbfd";
-  context.fillRect(x, y, 155, 43);
-  context.strokeStyle = "#7393a5";
-  context.lineWidth = 3;
-  context.strokeRect(x, y, 155, 43);
-  context.fillStyle = "#73acc2";
-  context.fillRect(x + 10, y + 8, 55, 27);
+function desk(x, y) {
+  roundedRect(x, y, 145, 43, 8, "#f7f1dc", "#789baa");
+  roundedRect(x + 12, y + 8, 56, 27, 5, "#69b7c9");
+  context.fillStyle = "#31566a";
+  context.fillRect(x + 68, y + 16, 62, 4);
+  context.fillStyle = "#ffffff";
+  context.fillRect(x + 82, y + 24, 36, 7);
 }
 
 function drawHospitalLayout() {
   context.clearRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#b7dbe3";
+  context.fillRect(0, 0, canvas.width, canvas.height);
 
-  drawFloorRect(0, 0, canvas.width, canvas.height, "#edf5f7");
+  // Room floor areas.
+  roomFloor(20, 20, 278, 155, "#fff0d8");
+  roomFloor(298, 20, 364, 155, "#dff3ed");
+  roomFloor(662, 20, 278, 155, "#eee0f5");
+  roomFloor(20, 335, 278, 185, "#ddeffa");
+  roomFloor(298, 335, 364, 185, "#ffe3e7");
+  roomFloor(662, 335, 278, 185, "#dff0d9");
+  roomFloor(20, 175, 920, 160, "#d3e9ed");
 
-  // Reception and main corridor.
-  drawFloorRect(20, 20, 920, 500, "#dfecef");
-  drawFloorRect(20, 20, 920, 500, "#edf7f7");
-  drawFloorRect(60, 205, 840, 112, "#d5e8ed");
+  // Outer walls.
+  wall(20, 20, 920, 12);
+  wall(20, 508, 920, 12);
+  wall(20, 20, 12, 500);
+  wall(928, 20, 12, 500);
 
-  // Exterior and room walls.
-  drawWall(20, 20, 920, 12);
-  drawWall(20, 508, 920, 12);
-  drawWall(20, 20, 12, 500);
-  drawWall(928, 20, 12, 500);
+  // Room dividers with door openings.
+  wall(298, 20, 10, 155);
+  wall(652, 20, 10, 155);
+  wall(298, 335, 10, 185);
+  wall(652, 335, 10, 185);
+  wall(20, 175, 920, 10);
+  wall(20, 325, 920, 10);
+  context.fillStyle = "#d3e9ed";
+  context.fillRect(145, 175, 48, 10);
+  context.fillRect(470, 175, 48, 10);
+  context.fillRect(790, 175, 48, 10);
+  context.fillRect(145, 325, 48, 10);
+  context.fillRect(470, 325, 48, 10);
+  context.fillRect(790, 325, 48, 10);
 
-  drawWall(20, 195, 920, 10);
-  drawWall(20, 317, 920, 10);
-  drawWall(300, 32, 10, 163);
-  drawWall(640, 32, 10, 163);
-  drawWall(300, 327, 10, 181);
-  drawWall(640, 327, 10, 181);
+  roomLabel("RECEPTION", 159, 61, "#765a38");
+  roomLabel("WAITING AREA", 480, 61, "#3e7568");
+  roomLabel("PHARMACY", 801, 61, "#73527d");
+  roomLabel("TREATMENT 1", 159, 366, "#4e7190");
+  roomLabel("TREATMENT 2", 480, 366, "#95606a");
+  roomLabel("RECOVERY", 801, 366, "#55784c");
 
-  // Doors are represented by openings with small indicators.
-  context.fillStyle = "#edf7f7";
-  context.fillRect(445, 195, 70, 10);
-  context.fillRect(445, 317, 70, 10);
-
-  drawRoomLabel("Reception", 160, 86);
-  drawRoomLabel("Waiting Area", 470, 86);
-  drawRoomLabel("Pharmacy", 790, 86);
-  drawRoomLabel("Examination", 160, 372);
-  drawRoomLabel("Corridor", 470, 267);
-  drawRoomLabel("Ward", 790, 372);
-
-  drawReceptionDesk(95, 125);
-
-  // Static furniture preview.
-  drawBed(105, 405);
-  drawBed(205, 405);
-  drawBed(705, 405);
-  drawBed(805, 405);
-
-  // Decorative waiting chairs.
-  context.fillStyle = "#79aabd";
-  for (let x = 390; x <= 540; x += 75) {
-    context.fillRect(x, 125, 48, 28);
-  }
-
-  // Simple sign.
-  context.fillStyle = "#ffffff";
-  context.fillRect(424, 225, 112, 38);
-  context.strokeStyle = "#7393a5";
-  context.lineWidth = 2;
-  context.strokeRect(424, 225, 112, 38);
-  context.fillStyle = "#455d70";
-  context.font = "700 14px Segoe UI, Arial";
+  // Reception furniture and wall decorations.
+  desk(82, 112);
+  poster(44, 55, "#69b7c9", "+");
+  context.fillStyle = "#557785";
+  context.font = "700 12px Segoe UI, Arial";
   context.textAlign = "center";
-  context.fillText("MAIN CORRIDOR", 480, 249);
+  context.fillText("WELCOME", 159, 96);
+  plant(263, 128);
+
+  // Waiting area.
+  chair(345, 105, "#64b5a7");
+  chair(410, 105, "#64b5a7");
+  chair(475, 105, "#f2a65a");
+  chair(540, 105, "#f2a65a");
+  roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
+  poster(610, 53, "#67b7b3", "♥");
+  plant(630, 132);
+
+  // Pharmacy.
+  cabinet(690, 85, "#b98cc8");
+  cabinet(760, 85, "#8db8d8");
+  cabinet(830, 85, "#efaa79");
+  for (let i = 0; i < 3; i++) {
+    context.fillStyle = ["#ec6a70", "#58b79b", "#efb44d"][i];
+    context.fillRect(701 + i * 70, 97, 10, 17);
+  }
+  poster(801, 43, "#86bca8", "Rx");
+
+  // Corridor.
+  for (let x = 55; x < 900; x += 64) {
+    context.fillStyle = "#ffffff";
+    context.globalAlpha = 0.45;
+    context.beginPath();
+    context.arc(x, 250, 5, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+  roundedRect(421, 220, 118, 42, 21, "#ffffff", "#73aabb");
+  context.fillStyle = "#4d7385";
+  context.font = "700 13px Segoe UI, Arial";
+  context.textAlign = "center";
+  context.fillText("MAIN CORRIDOR", 480, 246);
+
+  // Treatment rooms.
+  bed(72, 405, "#72b7d8");
+  bed(190, 405, "#72b7d8");
+  cabinet(80, 468, "#75a9c7");
+  poster(265, 386, "#70b5d2", "+");
+  plant(266, 487);
+
+  bed(335, 405, "#ef8998");
+  bed(455, 405, "#ef8998");
+  cabinet(560, 468, "#dd9aaa");
+  poster(625, 386, "#e6929d", "+");
+
+  bed(695, 405, "#75bb78");
+  bed(814, 405, "#75bb78");
+  poster(918, 390, "#72ad72", "+");
+  plant(918, 487);
+
+  // Subtle corridor side decorations.
+  plant(55, 287);
+  plant(895, 287);
+
+  // Colorful ceiling lights.
+  context.fillStyle = "#fff7b8";
+  [220, 480, 740].forEach((x) => {
+    context.beginPath();
+    context.ellipse(x, 205, 27, 7, 0, 0, Math.PI * 2);
+    context.fill();
+  });
 }
 
 drawHospitalLayout();
