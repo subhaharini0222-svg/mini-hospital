@@ -120,6 +120,115 @@ function poster(x, y, color, symbol) {
   context.fillText(symbol, x, y + 8);
 }
 
+function drawWaitingPatient(x, y, patient) {
+  context.save();
+  context.translate(x, y);
+
+  context.fillStyle = "rgba(49,86,106,0.16)";
+  context.beginPath();
+  context.ellipse(0, 25, 21, 6, 0, 0, Math.PI * 2);
+  context.fill();
+
+  // Seated legs.
+  context.fillStyle = patient.pants;
+  context.fillRect(-13, 4, 10, 21);
+  context.fillRect(3, 4, 10, 21);
+  context.fillStyle = "#384d59";
+  context.fillRect(-16, 22, 14, 5);
+  context.fillRect(2, 22, 14, 5);
+
+  // Torso.
+  roundedRect(-17, -19, 34, 28, 7, patient.shirt);
+  context.fillStyle = patient.shirt;
+  context.fillRect(-18, -11, 36, 18);
+
+  // Arms.
+  context.strokeStyle = patient.skin;
+  context.lineWidth = 7;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(-15, -12);
+  context.lineTo(-23, 2);
+  context.moveTo(15, -12);
+  context.lineTo(23, 2);
+  context.stroke();
+  context.lineCap = "butt";
+
+  // Head.
+  context.fillStyle = patient.skin;
+  context.beginPath();
+  context.arc(0, -31, 14, 0, Math.PI * 2);
+  context.fill();
+
+  // Hair or headwear.
+  context.fillStyle = patient.hair;
+  if (patient.style === "bun") {
+    context.beginPath();
+    context.arc(0, -44, 6, 0, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.arc(0, -38, 14, Math.PI, Math.PI * 2);
+    context.fill();
+  } else if (patient.style === "cap") {
+    context.beginPath();
+    context.arc(0, -38, 14, Math.PI, Math.PI * 2);
+    context.fill();
+    context.fillRect(-14, -39, 29, 5);
+  } else if (patient.style === "curly") {
+    [[-10,-40],[0,-43],[10,-40],[-14,-35],[14,-35]].forEach(([hx, hy]) => {
+      context.beginPath();
+      context.arc(hx, hy, 7, 0, Math.PI * 2);
+      context.fill();
+    });
+  } else {
+    context.beginPath();
+    context.arc(0, -38, 14, Math.PI, Math.PI * 2);
+    context.fill();
+  }
+
+  // Face details.
+  context.fillStyle = "#31566a";
+  context.beginPath();
+  context.arc(-5, -31, 1.3, 0, Math.PI * 2);
+  context.arc(5, -31, 1.3, 0, Math.PI * 2);
+  context.fill();
+
+  if (patient.glasses) {
+    context.strokeStyle = "#31566a";
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(-5, -31, 4.5, 0, Math.PI * 2);
+    context.arc(5, -31, 4.5, 0, Math.PI * 2);
+    context.moveTo(-0.5, -31);
+    context.lineTo(0.5, -31);
+    context.stroke();
+  }
+
+  context.strokeStyle = "#a85f67";
+  context.lineWidth = 1.3;
+  context.beginPath();
+  context.arc(0, -27, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+  context.stroke();
+
+  if (patient.accessory === "scarf") {
+    context.fillStyle = "#f4c44e";
+    context.fillRect(-15, -19, 30, 6);
+  }
+  if (patient.accessory === "bag") {
+    roundedRect(18, -7, 15, 18, 3, "#b87950");
+  }
+  if (patient.accessory === "cane") {
+    context.strokeStyle = "#6d8794";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(24, 4);
+    context.lineTo(24, 28);
+    context.stroke();
+  }
+
+  context.restore();
+}
+
 function desk(x, y) {
   roundedRect(x, y, 145, 43, 8, "#f7f1dc", "#789baa");
   roundedRect(x + 12, y + 8, 56, 27, 5, "#69b7c9");
@@ -185,6 +294,38 @@ function drawHospitalLayout() {
   chair(410, 105, "#64b5a7");
   chair(475, 105, "#f2a65a");
   chair(540, 105, "#f2a65a");
+  drawWaitingPatient(363, 113, {
+    skin: "#f0bd94",
+    hair: "#553a31",
+    shirt: "#55a7c4",
+    pants: "#476b87",
+    style: "bun",
+    accessory: "scarf"
+  });
+  drawWaitingPatient(428, 113, {
+    skin: "#9b684d",
+    hair: "#30241f",
+    shirt: "#ef8a79",
+    pants: "#657b70",
+    style: "curly",
+    glasses: true,
+    accessory: "bag"
+  });
+  drawWaitingPatient(493, 113, {
+    skin: "#d69a72",
+    hair: "#263f50",
+    shirt: "#79bd73",
+    pants: "#5a7087",
+    style: "cap",
+    accessory: "cane"
+  });
+  drawWaitingPatient(558, 113, {
+    skin: "#754b3d",
+    hair: "#241714",
+    shirt: "#c87bb2",
+    pants: "#775d91",
+    style: "short"
+  });
   roundedRect(397, 145, 180, 18, 8, "#ffffff", "#789baa");
   poster(610, 53, "#67b7b3", "♥");
   plant(630, 132);
